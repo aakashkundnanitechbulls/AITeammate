@@ -1,0 +1,57 @@
+# =============================================
+# Expense Tracker — .gitignore
+# =============================================
+
+# ----- Environment Files (SENSITIVE) -----
+.env
+.env.local
+.env.production
+.env.*.local
+
+# ----- Java / Maven -----
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+hs_err_pid*
+
+# ----- Node.js -----
+node_modules/
+dist/
+.cache/
+*.tsbuildinfo
+
+# ----- IDE -----
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.project
+.classpath
+.settings/
+*.swp
+*.swo
+*~
+
+# ----- OS Files -----
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ----- Docker -----
+# Do not ignore Dockerfiles or docker-compose
+# Only ignore generated volumes and data
+
+# ----- Test Output -----
+coverage/
+test-results/
+*.lcov
+
+# ----- Build Artifacts -----
+*.log
+logs/
+__pycache__/
+*.pyc

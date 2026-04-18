@@ -1,0 +1,35 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.iml
+
+# Build output
+target/
+dist/
+node_modules/
+
+# Environment files (sensitive)
+.env
+.env.local
+.env.production
+
+# Documentation
+*.md
+docs/
+LICENSE
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Test results
+test-results/
+coverage/

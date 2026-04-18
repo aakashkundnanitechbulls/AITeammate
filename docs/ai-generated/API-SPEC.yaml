@@ -1,0 +1,1128 @@
+```yaml
+openapi: 3.1.0
+info:
+  title: Expense Tracker API
+  version: 1.0.0
+  description: |
+    REST API for the Expense Tracker personal finance application. Provides full CRUD
+    operations on expense records, category-wise spending summaries, and flexible
+    filtering by date range and expense category.
+
+    **Authentication**: None (MVP is single-user with no login required). All endpoints are public. Bearer JWT authentication is reserved for Phase 2 multi-user support.
+    **Rate Limiting**: 100 requests per minute per IP address; 429 response with Retry-After header when exceeded.
+    **Error Format**: `{ timestamp: string, status: integer, error: string, message: string, path: string, fieldErrors: object | null }`
+  contact:
+    name: Backend Engineering Team
+    email: backend-team@expensetracker.example.com
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+
+servers:
+  - url: http://localhost:8080
+    description: Development (H2 in-memory database)
+  - url: https://api.expensetracker.example.com
+    description: Production (MySQL 8.0)
+
+tags:
+  - name: Expenses
+    description: CRUD operations for expense records
+  - name: Summary
+    description: Aggregated spending summaries and category breakdowns
+  - name: Filters
+    description: Date range and category-based expense filtering
+  - name: Health
+    description: Application health and readiness checks
+
+paths:
+  # =======================================================================
+  # GET /api/expenses — List all expenses (paginated)
+  # =======================================================================
+  /api/expenses:
+    get:
+      operationId: getAllExpenses
+      summary: List all expenses with pagination and sorting
+      description: |
+        Retrieves a paginated list of all expense records. Results are returned
+        using Spring Data's `Page` envelope which includes content array,
+        pagination metadata, and total element counts.
+
+        **Default behaviour**: Returns expenses sorted by date descending
+        (newest first), 20 records per page.
+
+        **Authentication**: None required (public endpoint).
+
+        **Pagination**: Page-based. Page numbers are zero-indexed. Maximum
+        page size is capped at 100 records; requests exceeding this limit
+        are silently reduced to 100.
+
+        **Sorting**: Supports sorting by any expense field (date, title,
+        amount, category). Direction can be ascending or descending.
+      tags:
+        - Expenses
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - $ref: '#/components/parameters/SortByParam'
+        - $ref: '#/components/parameters/SortDirParam'
+      responses:
+        '200':
+          description: Paginated list of expenses returned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpensePageResponse'
+              example:
+                content:
+                  - id: 142
+                    title: "Weekly groceries at Whole Foods"
+                    amount: 87.43
+                    category: "FOOD"
+                    date: "2026-04-18"
+                    note: "Organic produce and dairy"
+                    createdAt: "2026-04-18T14:23:11.000Z"
+                  - id: 139
+                    title: "Uber ride to downtown office"
+                    amount: 24.50
+                    category: "TRAVEL"
+                    date: "2026-04-17"
+                    note: null
+                    createdAt: "2026-04-17T08:45:30.000Z"
+                  - id: 136
+                    title: "Monthly electricity bill"
+                    amount: 142.00
+                    category: "BILLS"
+                    date: "2026-04-15"
+                    note: "April billing cycle"
+                    createdAt: "2026-04-15T10:12:05.000Z"
+                pageable:
+                  pageNumber: 0
+                  pageSize: 20
+                  sort:
+                    sorted: true
+                    unsorted: false
+                    empty: false
+                  offset: 0
+                  paged: true
+                  unpaged: false
+                totalElements: 145
+                totalPages: 8
+                last: false
+                size: 20
+                number: 0
+                sort:
+                  sorted: true
+                  unsorted: false
+                  empty: false
+                numberOfElements: 20
+                first: true
+                empty: false
+        '400':
+          description: Invalid query parameter value (e.g., non-numeric page number)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:35:12.000Z"
+                status: 400
+                error: "Bad Request"
+                message: "Invalid value 'abc' for parameter 'page'. Expected type: int"
+                path: "/api/expenses"
+                fieldErrors: null
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:45:00.000Z"
+                status: 500
+                error: "Internal Server Error"
+                message: "An unexpected error occurred. Please try again later."
+                path: "/api/expenses"
+                fieldErrors: null
+
+    # =======================================================================
+    # POST /api/expenses — Create a new expense
+    # =======================================================================
+    post:
+      operationId: createExpense
+      summary: Create a new expense record
+      description: |
+        Creates a new expense record with the provided data. All required fields
+        must be supplied. The server validates the request body against the
+        following rules:
+
+        - **title**: Required, 1–100 characters, must not be blank
+        - **amount**: Required, must be > 0 (minimum 0.01), maximum 2 decimal places, max value 99,999,999.99
+        - **category**: Required, must be one of: FOOD, TRAVEL, BILLS, SHOPPING, OTHER
+        - **date**: Required, ISO 8601 format (YYYY-MM-DD), must not be in the future
+        - **note**: Optional, maximum 500 characters
+
+        On success, returns the created expense with a server-generated `id`
+        and `createdAt` timestamp. The `Location` header contains the URI
+        of the newly created resource.
+
+        **Authentication**: None required (public endpoint).
+      tags:
+        - Expenses
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseCreate'
+            example:
+              title: "Weekly groceries at Whole Foods"
+              amount: 87.43
+              category: "FOOD"
+              date: "2026-04-18"
+              note: "Organic produce and dairy"
+      responses:
+        '201':
+          description: Expense created successfully
+          headers:
+            Location:
+              description: URI of the newly created expense resource
+              schema:
+                type: string
+                example: "/api/expenses/142"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseResponse'
+              example:
+                id: 142
+                title: "Weekly groceries at Whole Foods"
+                amount: 87.43
+                category: "FOOD"
+                date: "2026-04-18"
+                note: "Organic produce and dairy"
+                createdAt: "2026-04-18T14:23:11.000Z"
+        '400':
+          description: Validation failed — one or more fields contain invalid data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:35:12.000Z"
+                status: 400
+                error: "Bad Request"
+                message: "Validation failed"
+                path: "/api/expenses"
+                fieldErrors:
+                  title: "Title is required"
+                  amount: "Amount must be greater than 0"
+                  date: "Date cannot be in the future"
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:45:00.000Z"
+                status: 500
+                error: "Internal Server Error"
+                message: "An unexpected error occurred. Please try again later."
+                path: "/api/expenses"
+                fieldErrors: null
+
+  # =======================================================================
+  # PUT /api/expenses/{id} — Update an existing expense
+  # =======================================================================
+  /api/expenses/{id}:
+    put:
+      operationId: updateExpense
+      summary: Update an existing expense by ID
+      description: |
+        Replaces all fields of an existing expense record with the provided
+        data. This is a full replacement (PUT semantics) — all required fields
+        must be supplied even if unchanged.
+
+        Validation rules are identical to the create endpoint:
+        - **title**: Required, 1–100 characters, must not be blank
+        - **amount**: Required, must be > 0 (minimum 0.01), maximum 2 decimal places
+        - **category**: Required, must be one of: FOOD, TRAVEL, BILLS, SHOPPING, OTHER
+        - **date**: Required, ISO 8601 format (YYYY-MM-DD), must not be in the future
+        - **note**: Optional, maximum 500 characters
+
+        If the expense ID does not exist, returns 404 Not Found.
+
+        **Authentication**: None required (public endpoint).
+      tags:
+        - Expenses
+      parameters:
+        - $ref: '#/components/parameters/ExpenseIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseUpdate'
+            example:
+              title: "Weekly groceries at Trader Joe's"
+              amount: 92.15
+              category: "FOOD"
+              date: "2026-04-18"
+              note: "Switched to Trader Joe's — slightly more expensive"
+      responses:
+        '200':
+          description: Expense updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseResponse'
+              example:
+                id: 142
+                title: "Weekly groceries at Trader Joe's"
+                amount: 92.15
+                category: "FOOD"
+                date: "2026-04-18"
+                note: "Switched to Trader Joe's — slightly more expensive"
+                createdAt: "2026-04-18T14:23:11.000Z"
+        '400':
+          description: Validation failed or invalid path variable type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:35:12.000Z"
+                status: 400
+                error: "Bad Request"
+                message: "Validation failed"
+                path: "/api/expenses/142"
+                fieldErrors:
+                  amount: "Amount must have at most 2 decimal places"
+                  category: "Category is required"
+        '404':
+          description: Expense with the specified ID was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:40:30.000Z"
+                status: 404
+                error: "Not Found"
+                message: "Expense not found with ID: 99999"
+                path: "/api/expenses/99999"
+                fieldErrors: null
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:45:00.000Z"
+                status: 500
+                error: "Internal Server Error"
+                message: "An unexpected error occurred. Please try again later."
+                path: "/api/expenses/142"
+                fieldErrors: null
+
+    # =======================================================================
+    # DELETE /api/expenses/{id} — Delete an expense
+    # =======================================================================
+    delete:
+      operationId: deleteExpense
+      summary: Delete an expense by ID
+      description: |
+        Permanently removes an expense record from the database. This is a
+        hard delete — the record cannot be recovered after deletion.
+
+        If the expense ID does not exist, returns 404 Not Found.
+
+        On success, returns 204 No Content with an empty response body.
+
+        **Authentication**: None required (public endpoint).
+
+        **Warning**: This operation is irreversible. Frontend should display
+        a confirmation dialog before invoking this endpoint.
+      tags:
+        - Expenses
+      parameters:
+        - $ref: '#/components/parameters/ExpenseIdParam'
+      responses:
+        '204':
+          description: Expense deleted successfully (no response body)
+        '400':
+          description: Invalid path variable type (e.g., non-numeric ID)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:35:12.000Z"
+                status: 400
+                error: "Bad Request"
+                message: "Invalid value 'abc' for parameter 'id'. Expected type: Long"
+                path: "/api/expenses/abc"
+                fieldErrors: null
+        '404':
+          description: Expense with the specified ID was not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:40:30.000Z"
+                status: 404
+                error: "Not Found"
+                message: "Expense not found with ID: 99999"
+                path: "/api/expenses/99999"
+                fieldErrors: null
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:45:00.000Z"
+                status: 500
+                error: "Internal Server Error"
+                message: "An unexpected error occurred. Please try again later."
+                path: "/api/expenses/99999"
+                fieldErrors: null
+
+  # =======================================================================
+  # GET /api/expenses/summary — Category-wise spending summary
+  # =======================================================================
+  /api/expenses/summary:
+    get:
+      operationId: getExpenseSummary
+      summary: Get total and category-wise expense summary
+      description: |
+        Calculates and returns the aggregate spending summary across all
+        expense records. The response includes:
+
+        1. **totalAmount**: Sum of all expense amounts in the database
+        2. **categorySummaries**: Array of five category objects (one per
+           enum value), each containing the category name, total amount
+           for that category, and the count of records.
+
+        Categories with zero expenses are included in the response with
+        `totalAmount: 0.00` and `count: 0` to ensure the frontend always
+        receives all five categories.
+
+        This endpoint performs two database queries:
+        - `SELECT SUM(amount) FROM expenses` for the grand total
+        - `SELECT category, SUM(amount), COUNT(*) FROM expenses GROUP BY category` for breakdowns
+
+        **Authentication**: None required (public endpoint).
+      tags:
+        - Summary
+      responses:
+        '200':
+          description: Summary calculated and returned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SummaryResponse'
+              example:
+                totalAmount: 1234.56
+                categorySummaries:
+                  - category: "FOOD"
+                    totalAmount: 456.78
+                    count: 12
+                  - category: "TRAVEL"
+                    totalAmount: 234.50
+                    count: 5
+                  - category: "BILLS"
+                    totalAmount: 543.28
+                    count: 3
+                  - category: "SHOPPING"
+                    totalAmount: 0.00
+                    count: 0
+                  - category: "OTHER"
+                    totalAmount: 0.00
+                    count: 0
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:45:00.000Z"
+                status: 500
+                error: "Internal Server Error"
+                message: "An unexpected error occurred. Please try again later."
+                path: "/api/expenses/summary"
+                fieldErrors: null
+
+  # =======================================================================
+  # GET /api/expenses/filter — Filter expenses by date range and/or category
+  # =======================================================================
+  /api/expenses/filter:
+    get:
+      operationId: filterExpenses
+      summary: Filter expenses by date range and/or category
+      description: |
+        Returns a list of expenses matching the specified filter criteria.
+        All filter parameters are optional. When multiple filters are
+        provided, they are combined with AND logic.
+
+        **Filter combinations**:
+        - No filters → returns all expenses sorted by date descending
+        - Date range only → expenses within the inclusive date range
+        - Categories only → expenses matching any of the specified categories
+        - Both → expenses matching the date range AND any of the categories
+
+        **Date range**: Both `startDate` and `endDate` must be provided
+        together for date filtering to take effect. The range is inclusive
+        on both ends.
+
+        **Categories**: Accepts a comma-separated list of category enum
+        values. Multiple categories use OR logic within the category filter
+        (i.e., FOOD,TRAVEL returns expenses in either category).
+
+        Results are always sorted by date descending (newest first).
+
+        **Authentication**: None required (public endpoint).
+
+        **Note**: Unlike the list endpoint, this endpoint returns an
+        unpaginated array. For large result sets, consider applying more
+        specific filters.
+      tags:
+        - Filters
+      parameters:
+        - $ref: '#/components/parameters/StartDateParam'
+        - $ref: '#/components/parameters/EndDateParam'
+        - $ref: '#/components/parameters/CategoriesParam'
+      responses:
+        '200':
+          description: Filtered list of expenses returned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseListResponse'
+              example:
+                - id: 142
+                  title: "Weekly groceries at Whole Foods"
+                  amount: 87.43
+                  category: "FOOD"
+                  date: "2026-04-18"
+                  note: "Organic produce and dairy"
+                  createdAt: "2026-04-18T14:23:11.000Z"
+                - id: 138
+                  title: "Lunch at Chipotle"
+                  amount: 14.25
+                  category: "FOOD"
+                  date: "2026-04-16"
+                  note: null
+                  createdAt: "2026-04-16T12:30:45.000Z"
+                - id: 131
+                  title: "Coffee beans from local roaster"
+                  amount: 22.00
+                  category: "FOOD"
+                  date: "2026-04-12"
+                  note: "Ethiopian single origin"
+                  createdAt: "2026-04-12T09:15:20.000Z"
+        '400':
+          description: Invalid query parameter format (e.g., malformed date)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:35:12.000Z"
+                status: 400
+                error: "Bad Request"
+                message: "Invalid value 'not-a-date' for parameter 'startDate'. Expected type: LocalDate"
+                path: "/api/expenses/filter"
+                fieldErrors: null
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-18T10:45:00.000Z"
+                status: 500
+                error: "Internal Server Error"
+                message: "An unexpected error occurred. Please try again later."
+                path: "/api/expenses/filter"
+                fieldErrors: null
+
+  # =======================================================================
+  # GET /actuator/health — Application health check
+  # =======================================================================
+  /actuator/health:
+    get:
+      operationId: getHealthStatus
+      summary: Application health check
+      description: |
+        Returns the health status of the application. Used by load balancers,
+        container orchestrators (Kubernetes), and monitoring tools to
+        determine if the application is running and able to accept traffic.
+
+        Provided by Spring Boot Actuator. Returns `UP` when the application
+        and its dependencies (database connection) are healthy.
+
+        **Authentication**: None required (public endpoint).
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Application is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: "UP"
+        '503':
+          description: Application is unhealthy (database connection failure, etc.)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: "DOWN"
+
+# ==========================================================================
+# COMPONENTS
+# ==========================================================================
+components:
+
+  # ========================================================================
+  # PARAMETERS
+  # ========================================================================
+  parameters:
+    ExpenseIdParam:
+      name: id
+      in: path
+      required: true
+      description: Unique identifier of the expense record (auto-increment primary key)
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        example: 142
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      description: Page number (zero-indexed). First page is 0.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+        example: 0
+
+    SizeParam:
+      name: size
+      in: query
+      required: false
+      description: Number of records per page. Maximum 100; values above 100 are capped silently.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+        example: 20
+
+    SortByParam:
+      name: sortBy
+      in: query
+      required: false
+      description: Field name to sort by. Supported values are any expense field.
+      schema:
+        type: string
+        default: "date"
+        enum:
+          - date
+          - title
+          - amount
+          - category
+          - createdAt
+        example: "date"
+
+    SortDirParam:
+      name: sortDir
+      in: query
+      required: false
+      description: Sort direction — ascending or descending.
+      schema:
+        type: string
+        default: "desc"
+        enum:
+          - asc
+          - desc
+        example: "desc"
+
+    StartDateParam:
+      name: startDate
+      in: query
+      required: false
+      description: |
+        Filter start date (inclusive). ISO 8601 format: YYYY-MM-DD.
+        Must be used together with `endDate` for date range filtering.
+      schema:
+        type: string
+        format: date
+        example: "2026-04-01"
+
+    EndDateParam:
+      name: endDate
+      in: query
+      required: false
+      description: |
+        Filter end date (inclusive). ISO 8601 format: YYYY-MM-DD.
+        Must be used together with `startDate` for date range filtering.
+      schema:
+        type: string
+        format: date
+        example: "2026-04-30"
+
+    CategoriesParam:
+      name: categories
+      in: query
+      required: false
+      description: |
+        Comma-separated list of expense categories to include.
+        Multiple categories use OR logic (returns expenses matching any listed category).
+        Valid values: FOOD, TRAVEL, BILLS, SHOPPING, OTHER.
+      schema:
+        type: array
+        items:
+          $ref: '#/components/schemas/ExpenseCategory'
+      style: form
+      explode: true
+      example:
+        - FOOD
+        - TRAVEL
+
+  # ========================================================================
+  # SCHEMAS
+  # ========================================================================
+  schemas:
+
+    # ----------------------------------------------------------------------
+    # Enum: ExpenseCategory
+    # ----------------------------------------------------------------------
+    ExpenseCategory:
+      type: string
+      description: Predefined expense category. Stored as VARCHAR (EnumType.STRING) in the database.
+      enum:
+        - FOOD
+        - TRAVEL
+        - BILLS
+        - SHOPPING
+        - OTHER
+      example: "FOOD"
+
+    # ----------------------------------------------------------------------
+    # Request: ExpenseCreate (POST /api/expenses)
+    # ----------------------------------------------------------------------
+    ExpenseCreate:
+      type: object
+      description: Request body for creating a new expense record.
+      required:
+        - title
+        - amount
+        - category
+        - date
+      properties:
+        title:
+          type: string
+          description: Short description of the expense (e.g., "Groceries", "Uber ride", "Monthly rent")
+          minLength: 1
+          maxLength: 100
+          example: "Weekly groceries at Whole Foods"
+        amount:
+          type: number
+          format: double
+          description: Expense amount as a positive decimal with up to 2 fractional digits. Maximum value 99,999,999.99.
+          exclusiveMinimum: 0
+          multipleOf: 0.01
+          example: 87.43
+        category:
+          $ref: '#/components/schemas/ExpenseCategory'
+        date:
+          type: string
+          format: date
+          description: Date of the expense in ISO 8601 format (YYYY-MM-DD). Must not be in the future.
+          example: "2026-04-18"
+        note:
+          type: string
+          description: Optional additional notes about the expense.
+          maxLength: 500
+          nullable: true
+          example: "Organic produce and dairy"
+
+    # ----------------------------------------------------------------------
+    # Request: ExpenseUpdate (PUT /api/expenses/{id})
+    # ----------------------------------------------------------------------
+    ExpenseUpdate:
+      type: object
+      description: |
+        Request body for updating an existing expense record. Uses PUT
+        semantics — all required fields must be provided even if unchanged.
+        Schema is identical to ExpenseCreate.
+      required:
+        - title
+        - amount
+        - category
+        - date
+      properties:
+        title:
+          type: string
+          description: Short description of the expense
+          minLength: 1
+          maxLength: 100
+          example: "Weekly groceries at Trader Joe's"
+        amount:
+          type: number
+          format: double
+          description: Expense amount as a positive decimal with up to 2 fractional digits. Maximum value 99,999,999.99.
+          exclusiveMinimum: 0
+          multipleOf: 0.01
+          example: 92.15
+        category:
+          $ref: '#/components/schemas/ExpenseCategory'
+        date:
+          type: string
+          format: date
+          description: Date of the expense in ISO 8601 format (YYYY-MM-DD). Must not be in the future.
+          example: "2026-04-18"
+        note:
+          type: string
+          description: Optional additional notes about the expense.
+          maxLength: 500
+          nullable: true
+          example: "Switched to Trader Joe's — slightly more expensive"
+
+    # ----------------------------------------------------------------------
+    # Response: ExpenseResponse (single expense)
+    # ----------------------------------------------------------------------
+    ExpenseResponse:
+      type: object
+      description: Full representation of a single expense record including server-generated fields.
+      required:
+        - id
+        - title
+        - amount
+        - category
+        - date
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Auto-generated unique identifier (primary key)
+          readOnly: true
+          example: 142
+        title:
+          type: string
+          description: Short description of the expense
+          minLength: 1
+          maxLength: 100
+          example: "Weekly groceries at Whole Foods"
+        amount:
+          type: number
+          format: double
+          description: Expense amount with up to 2 decimal places
+          example: 87.43
+        category:
+          $ref: '#/components/schemas/ExpenseCategory'
+        date:
+          type: string
+          format: date
+          description: Date of the expense in ISO 8601 format (YYYY-MM-DD)
+          example: "2026-04-18"
+        note:
+          type: string
+          description: Optional additional notes about the expense
+          maxLength: 500
+          nullable: true
+          example: "Organic produce and dairy"
+        createdAt:
+          type: string
+          format: date-time
+          description: Timestamp when the record was created. Auto-populated by the server on INSERT.
+          readOnly: true
+          example: "2026-04-18T14:23:11.000Z"
+
+    # ----------------------------------------------------------------------
+    # Response: ExpenseListResponse (array of expenses — filter endpoint)
+    # ----------------------------------------------------------------------
+    ExpenseListResponse:
+      type: array
+      description: Flat array of expense records returned by the filter endpoint. Results are sorted by date descending.
+      items:
+        $ref: '#/components/schemas/ExpenseResponse'
+
+    # ----------------------------------------------------------------------
+    # Response: ExpensePageResponse (paginated — list endpoint)
+    # ----------------------------------------------------------------------
+    ExpensePageResponse:
+      type: object
+      description: Spring Data Page wrapper containing expense records with pagination metadata.
+      required:
+        - content
+        - pageable
+        - totalElements
+        - totalPages
+        - last
+        - size
+        - number
+        - numberOfElements
+        - first
+        - empty
+      properties:
+        content:
+          type: array
+          description: Array of expense records for the current page
+          items:
+            $ref: '#/components/schemas/ExpenseResponse'
+        pageable:
+          $ref: '#/components/schemas/PageableInfo'
+        totalElements:
+          type: integer
+          format: int64
+          description: Total number of expense records across all pages
+          example: 145
+        totalPages:
+          type: integer
+          format: int32
+          description: Total number of available pages
+          example: 8
+        last:
+          type: boolean
+          description: Whether this is the last page
+          example: false
+        size:
+          type: integer
+          format: int32
+          description: Requested page size
+          example: 20
+        number:
+          type: integer
+          format: int32
+          description: Current page number (zero-indexed)
+          example: 0
+        sort:
+          $ref: '#/components/schemas/SortInfo'
+        numberOfElements:
+          type: integer
+          format: int32
+          description: Number of elements in the current page (may be less than size on the last page)
+          example: 20
+        first:
+          type: boolean
+          description: Whether this is the first page
+          example: true
+        empty:
+          type: boolean
+          description: Whether the page content is empty
+          example: false
+
+    # ----------------------------------------------------------------------
+    # Helper: PageableInfo (pagination metadata)
+    # ----------------------------------------------------------------------
+    PageableInfo:
+      type: object
+      description: Pagination request metadata as returned by Spring Data.
+      properties:
+        pageNumber:
+          type: integer
+          format: int32
+          description: Current page number (zero-indexed)
+          example: 0
+        pageSize:
+          type: integer
+          format: int32
+          description: Requested number of records per page
+          example: 20
+        sort:
+          $ref: '#/components/schemas/SortInfo'
+        offset:
+          type: integer
+          format: int64
+          description: Offset from the beginning of the result set
+          example: 0
+        paged:
+          type: boolean
+          description: Whether the request is paged
+          example: true
+        unpaged:
+          type: boolean
+          description: Whether the request is unpaged
+          example: false
+
+    # ----------------------------------------------------------------------
+    # Helper: SortInfo (sorting metadata)
+    # ----------------------------------------------------------------------
+    SortInfo:
+      type: object
+      description: Sort state metadata as returned by Spring Data.
+      properties:
+        sorted:
+          type: boolean
+          description: Whether sorting is applied
+          example: true
+        unsorted:
+          type: boolean
+          description: Whether the result is unsorted
+          example: false
+        empty:
+          type: boolean
+          description: Whether no sort properties are defined
+          example: false
+
+    # ----------------------------------------------------------------------
+    # Response: SummaryResponse
+    # ----------------------------------------------------------------------
+    SummaryResponse:
+      type: object
+      description: Aggregate spending summary with grand total and per-category breakdowns.
+      required:
+        - totalAmount
+        - categorySummaries
+      properties:
+        totalAmount:
+          type: number
+          format: double
+          description: Sum of all expense amounts across all categories. Returns 0.00 when no expenses exist.
+          example: 1234.56
+        categorySummaries:
+          type: array
+          description: |
+            Array of exactly five category summary objects — one per ExpenseCategory enum value.
+            Categories with zero expenses are included with totalAmount 0.00 and count 0.
+          minItems: 5
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/CategorySummary'
+
+    # ----------------------------------------------------------------------
+    # Response: CategorySummary (used within SummaryResponse)
+    # ----------------------------------------------------------------------
+    CategorySummary:
+      type: object
+      description: Per-category spending aggregate.
+      required:
+        - category
+        - totalAmount
+        - count
+      properties:
+        category:
+          $ref: '#/components/schemas/ExpenseCategory'
+        totalAmount:
+          type: number
+          format: double
+          description: Sum of expense amounts within this category
+          example: 456.78
+        count:
+          type: integer
+          format: int64
+          description: Number of expense records within this category
+          example: 12
+
+    # ----------------------------------------------------------------------
+    # Response: ErrorResponse (standardized error envelope)
+    # ----------------------------------------------------------------------
+    ErrorResponse:
+      type: object
+      description: |
+        Standardized error response returned by the global exception handler
+        for all error conditions (4xx and 5xx). Matches the ErrorResponseDto
+        structure in the backend.
+      required:
+        - timestamp
+        - status
+        - error
+        - message
+        - path
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when the error occurred
+          example: "2026-04-18T10:35:12.000Z"
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code
+          example: 400
+        error:
+          type: string
+          description: HTTP status reason phrase (e.g., "Bad Request", "Not Found", "Internal Server Error")
+          example: "Bad Request"
+        message:
+          type: string
+          description: Human-readable error message describing the problem
+          example: "Validation failed"
+        path:
+          type: string
+          description: Request URI path that caused the error
+          example: "/api/expenses"
+        fieldErrors:
+          type: object
+          description: |
+            Map of field-level validation errors. Keys are field names,
+            values are error messages. Only present for 400 Bad Request
+            responses caused by bean validation failures. Null for
+            non-validation errors.
+          nullable: true
+          additionalProperties:
+            type: string
+          example:
+            title: "Title is required"
+            amount: "Amount must be greater than 0"
+
+    # ----------------------------------------------------------------------
+    # Response: HealthResponse (Spring Boot Actuator)
+    # ----------------------------------------------------------------------
+    HealthResponse:
+      type: object
+      description: Spring Boot Actuator health check response.
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          description: Overall application health status
+          enum:
+            - UP
+            - DOWN
+          example: "UP"
+
+    # ----------------------------------------------------------------------
+    # Helper: ListMeta (generic pagination metadata)
+    # ----------------------------------------------------------------------
+    ListMeta:
+      type: object
+      description: Generic pagination metadata for list responses. Used as a reference schema for consistency.
+      required:
+        - total
+        - page
+        - hasMore
+      properties:
+        total:
+          type: integer
+          format: int64
+          description: Total number of records matching the query
+          example: 145
+        page:
+          type: integer
+          format: int32
+          description: Current page number (zero-indexed)
+          example: 0
+        hasMore:
+          type: boolean
+          description: Whether there are additional pages of results
+          example: true
+```

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "atlassian": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@anthropic/atlassian-mcp-server"
+      ]
+    }
+  }
+}

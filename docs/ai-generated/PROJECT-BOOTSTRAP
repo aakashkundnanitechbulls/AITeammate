@@ -1,0 +1,4562 @@
+<<<FILE: expense-tracker-backend/pom.xml>>>
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.4</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.expensetracker</groupId>
+    <artifactId>expense-tracker-backend</artifactId>
+    <version>1.0.0</version>
+    <name>Expense Tracker Backend</name>
+    <description>REST API backend for Expense Tracker application</description>
+
+    <properties>
+        <java.version>17</java.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Spring Boot Web Starter (REST API, Embedded Tomcat) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Spring Boot Data JPA (Hibernate, JPA Repositories) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <!-- Spring Boot Validation (Bean Validation) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Spring Boot Actuator (Health Checks, Metrics) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- MySQL Connector -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>8.3.0</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- H2 Database (Development/Testing) -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Flyway Core (Database Migrations) -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+
+        <!-- Flyway MySQL -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
+        <!-- Lombok (Reduce Boilerplate) -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- Spring Boot DevTools (Hot Reload) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-devtools</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- Test Dependencies -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Spring Boot Maven Plugin -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+
+            <!-- Maven Compiler Plugin -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.12.1</version>
+                <configuration>
+                    <source>17</source>
+                    <target>17</target>
+                </configuration>
+            </plugin>
+
+            <!-- Maven Surefire Plugin (Test Execution) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+            </plugin>
+
+            <!-- Spotless Maven Plugin (Code Formatting) -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>2.43.0</version>
+                <configuration>
+                    <java>
+                        <googleJavaFormat>
+                            <version>1.19.2</version>
+                            <style>GOOGLE</style>
+                        </googleJavaFormat>
+                    </java>
+                </configuration>
+            </plugin>
+
+            <!-- Checkstyle Plugin -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration>
+                    <configLocation>google_checks.xml</configLocation>
+                    <consoleOutput>true</consoleOutput>
+                    <failsOnError>false</failsOnError>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/ExpenseTrackerApplication.java>>>
+package com.expensetracker;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
+
+@SpringBootApplication
+@EnableJpaAuditing
+public class ExpenseTrackerApplication {
+
+  public static void main(String[] args) {
+    SpringApplication.run(ExpenseTrackerApplication.class, args);
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/config/CorsConfiguration.java>>>
+package com.expensetracker.config;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@Configuration
+public class CorsConfiguration implements WebMvcConfigurer {
+
+  @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:5173}")
+  private String[] allowedOrigins;
+
+  @Override
+  public void addCorsMappings(CorsRegistry registry) {
+    registry
+        .addMapping("/api/**")
+        .allowedOrigins(allowedOrigins)
+        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+        .allowedHeaders("*")
+        .allowCredentials(true)
+        .maxAge(3600);
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/enums/ExpenseCategory.java>>>
+package com.expensetracker.enums;
+
+public enum ExpenseCategory {
+  FOOD,
+  TRAVEL,
+  BILLS,
+  SHOPPING,
+  OTHER
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/entity/Expense.java>>>
+package com.expensetracker.entity;
+
+import com.expensetracker.enums.ExpenseCategory;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+@Entity
+@Table(
+    name = "expenses",
+    indexes = {
+      @Index(name = "idx_expenses_date", columnList = "date DESC"),
+      @Index(name = "idx_expenses_category", columnList = "category"),
+      @Index(name = "idx_expenses_date_category", columnList = "date DESC, category")
+    })
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Expense {
+
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
+
+  @Column(nullable = false, length = 100)
+  @NotBlank(message = "Title is required")
+  @Size(min = 1, max = 100, message = "Title must be between 1 and 100 characters")
+  private String title;
+
+  @Column(nullable = false, precision = 10, scale = 2)
+  @NotNull(message = "Amount is required")
+  @DecimalMin(value = "0.01", message = "Amount must be greater than 0")
+  @Digits(integer = 8, fraction = 2, message = "Amount must have at most 2 decimal places")
+  private BigDecimal amount;
+
+  @Column(nullable = false)
+  @Enumerated(EnumType.STRING)
+  @NotNull(message = "Category is required")
+  private ExpenseCategory category;
+
+  @Column(nullable = false)
+  @NotNull(message = "Date is required")
+  @PastOrPresent(message = "Date cannot be in the future")
+  private LocalDate date;
+
+  @Column(length = 500, columnDefinition = "TEXT")
+  @Size(max = 500, message = "Note must not exceed 500 characters")
+  private String note;
+
+  @Column(nullable = false, updatable = false)
+  @CreationTimestamp
+  private Instant createdAt;
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/dto/ExpenseRequestDto.java>>>
+package com.expensetracker.dto;
+
+import com.expensetracker.enums.ExpenseCategory;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ExpenseRequestDto {
+
+  @NotBlank(message = "Title is required")
+  @Size(min = 1, max = 100, message = "Title must be between 1 and 100 characters")
+  private String title;
+
+  @NotNull(message = "Amount is required")
+  @DecimalMin(value = "0.01", message = "Amount must be greater than 0")
+  @Digits(integer = 8, fraction = 2, message = "Amount must have at most 2 decimal places")
+  private BigDecimal amount;
+
+  @NotNull(message = "Category is required")
+  private ExpenseCategory category;
+
+  @NotNull(message = "Date is required")
+  @PastOrPresent(message = "Date cannot be in the future")
+  private LocalDate date;
+
+  @Size(max = 500, message = "Note must not exceed 500 characters")
+  private String note;
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/dto/ExpenseResponseDto.java>>>
+package com.expensetracker.dto;
+
+import com.expensetracker.enums.ExpenseCategory;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ExpenseResponseDto {
+
+  private Long id;
+  private String title;
+  private BigDecimal amount;
+  private ExpenseCategory category;
+  private LocalDate date;
+  private String note;
+  private Instant createdAt;
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/dto/SummaryResponseDto.java>>>
+package com.expensetracker.dto;
+
+import java.math.BigDecimal;
+import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class SummaryResponseDto {
+
+  private BigDecimal totalAmount;
+  private List<CategorySummaryDto> categorySummaries;
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/dto/CategorySummaryDto.java>>>
+package com.expensetracker.dto;
+
+import com.expensetracker.enums.ExpenseCategory;
+import java.math.BigDecimal;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class CategorySummaryDto {
+
+  private ExpenseCategory category;
+  private BigDecimal totalAmount;
+  private Long count;
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/dto/ErrorResponseDto.java>>>
+package com.expensetracker.dto;
+
+import java.time.Instant;
+import java.util.Map;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ErrorResponseDto {
+
+  private Instant timestamp;
+  private int status;
+  private String error;
+  private String message;
+  private String path;
+  private Map<String, String> fieldErrors;
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/repository/ExpenseRepository.java>>>
+package com.expensetracker.repository;
+
+import com.expensetracker.entity.Expense;
+import com.expensetracker.enums.ExpenseCategory;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public interface ExpenseRepository extends JpaRepository<Expense, Long> {
+
+  @Query("SELECT COALESCE(SUM(e.amount), 0) FROM Expense e")
+  BigDecimal calculateTotalAmount();
+
+  @Query("SELECT e.category, SUM(e.amount), COUNT(e) FROM Expense e GROUP BY e.category")
+  List<Object[]> findCategorySummary();
+
+  @Query(
+      "SELECT e FROM Expense e WHERE e.date BETWEEN :startDate AND :endDate "
+          + "AND e.category IN :categories ORDER BY e.date DESC")
+  List<Expense> findByDateBetweenAndCategoryIn(
+      @Param("startDate") LocalDate startDate,
+      @Param("endDate") LocalDate endDate,
+      @Param("categories") List<ExpenseCategory> categories);
+
+  @Query(
+      "SELECT e FROM Expense e WHERE e.date BETWEEN :startDate AND :endDate ORDER BY e.date DESC")
+  List<Expense> findByDateBetween(
+      @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+
+  @Query("SELECT e FROM Expense e WHERE e.category IN :categories ORDER BY e.date DESC")
+  List<Expense> findByCategoryIn(@Param("categories") List<ExpenseCategory> categories);
+
+  @Query("SELECT e FROM Expense e ORDER BY e.date DESC")
+  Page<Expense> findAllOrderByDateDesc(Pageable pageable);
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/service/ExpenseService.java>>>
+package com.expensetracker.service;
+
+import com.expensetracker.dto.ExpenseRequestDto;
+import com.expensetracker.dto.ExpenseResponseDto;
+import com.expensetracker.dto.SummaryResponseDto;
+import com.expensetracker.enums.ExpenseCategory;
+import java.time.LocalDate;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+public interface ExpenseService {
+
+  Page<ExpenseResponseDto> findAll(Pageable pageable);
+
+  ExpenseResponseDto create(ExpenseRequestDto request);
+
+  ExpenseResponseDto update(Long id, ExpenseRequestDto request);
+
+  void delete(Long id);
+
+  SummaryResponseDto calculateSummary();
+
+  List<ExpenseResponseDto> filter(
+      LocalDate startDate, LocalDate endDate, List<ExpenseCategory> categories);
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/service/ExpenseServiceImpl.java>>>
+package com.expensetracker.service;
+
+import com.expensetracker.dto.CategorySummaryDto;
+import com.expensetracker.dto.ExpenseRequestDto;
+import com.expensetracker.dto.ExpenseResponseDto;
+import com.expensetracker.dto.SummaryResponseDto;
+import com.expensetracker.entity.Expense;
+import com.expensetracker.enums.ExpenseCategory;
+import com.expensetracker.exception.ResourceNotFoundException;
+import com.expensetracker.repository.ExpenseRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class ExpenseServiceImpl implements ExpenseService {
+
+  private final ExpenseRepository expenseRepository;
+
+  @Override
+  @Transactional(readOnly = true)
+  public Page<ExpenseResponseDto> findAll(Pageable pageable) {
+    log.info(
+        "Fetching expenses - page: {}, size: {}",
+        pageable.getPageNumber(),
+        pageable.getPageSize());
+    Page<Expense> expenses = expenseRepository.findAll(pageable);
+    log.info(
+        "Found {} expenses out of {} total",
+        expenses.getNumberOfElements(),
+        expenses.getTotalElements());
+    return expenses.map(this::toResponseDto);
+  }
+
+  @Override
+  @Transactional
+  public ExpenseResponseDto create(ExpenseRequestDto request) {
+    log.info("Creating new expense: {}", request.getTitle());
+    Expense expense = new Expense();
+    expense.setTitle(request.getTitle());
+    expense.setAmount(request.getAmount());
+    expense.setCategory(request.getCategory());
+    expense.setDate(request.getDate());
+    expense.setNote(request.getNote());
+    Expense saved = expenseRepository.save(expense);
+    log.info("Created expense with ID: {}", saved.getId());
+    return toResponseDto(saved);
+  }
+
+  @Override
+  @Transactional
+  public ExpenseResponseDto update(Long id, ExpenseRequestDto request) {
+    log.info("Updating expense ID: {}", id);
+    Expense existing =
+        expenseRepository
+            .findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Expense not found with ID: " + id));
+    existing.setTitle(request.getTitle());
+    existing.setAmount(request.getAmount());
+    existing.setCategory(request.getCategory());
+    existing.setDate(request.getDate());
+    existing.setNote(request.getNote());
+    Expense updated = expenseRepository.save(existing);
+    log.info("Updated expense ID: {}", id);
+    return toResponseDto(updated);
+  }
+
+  @Override
+  @Transactional
+  public void delete(Long id) {
+    log.info("Deleting expense ID: {}", id);
+    if (!expenseRepository.existsById(id)) {
+      throw new ResourceNotFoundException("Expense not found with ID: " + id);
+    }
+    expenseRepository.deleteById(id);
+    log.info("Deleted expense ID: {}", id);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public SummaryResponseDto calculateSummary() {
+    log.info("Calculating expense summary");
+    BigDecimal totalAmount = expenseRepository.calculateTotalAmount();
+    List<Object[]> results = expenseRepository.findCategorySummary();
+    List<CategorySummaryDto> categorySummaries =
+        results.stream()
+            .map(
+                row ->
+                    new CategorySummaryDto(
+                        (ExpenseCategory) row[0], (BigDecimal) row[1], (Long) row[2]))
+            .collect(Collectors.toList());
+
+    for (ExpenseCategory category : ExpenseCategory.values()) {
+      boolean exists = categorySummaries.stream().anyMatch(cs -> cs.getCategory() == category);
+      if (!exists) {
+        categorySummaries.add(new CategorySummaryDto(category, BigDecimal.ZERO, 0L));
+      }
+    }
+
+    log.info(
+        "Summary calculated - Total: {}, Categories: {}",
+        totalAmount,
+        categorySummaries.size());
+    return new SummaryResponseDto(totalAmount, categorySummaries);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<ExpenseResponseDto> filter(
+      LocalDate startDate, LocalDate endDate, List<ExpenseCategory> categories) {
+    log.info(
+        "Filtering expenses - startDate: {}, endDate: {}, categories: {}",
+        startDate,
+        endDate,
+        categories);
+
+    List<Expense> filtered;
+
+    if (startDate != null && endDate != null && categories != null && !categories.isEmpty()) {
+      filtered =
+          expenseRepository.findByDateBetweenAndCategoryIn(startDate, endDate, categories);
+    } else if (startDate != null && endDate != null) {
+      filtered = expenseRepository.findByDateBetween(startDate, endDate);
+    } else if (categories != null && !categories.isEmpty()) {
+      filtered = expenseRepository.findByCategoryIn(categories);
+    } else {
+      filtered = expenseRepository.findAll(Sort.by(Sort.Direction.DESC, "date"));
+    }
+
+    log.info("Found {} filtered expenses", filtered.size());
+    return filtered.stream().map(this::toResponseDto).collect(Collectors.toList());
+  }
+
+  private ExpenseResponseDto toResponseDto(Expense expense) {
+    return new ExpenseResponseDto(
+        expense.getId(),
+        expense.getTitle(),
+        expense.getAmount(),
+        expense.getCategory(),
+        expense.getDate(),
+        expense.getNote(),
+        expense.getCreatedAt());
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/controller/ExpenseController.java>>>
+package com.expensetracker.controller;
+
+import com.expensetracker.dto.ExpenseRequestDto;
+import com.expensetracker.dto.ExpenseResponseDto;
+import com.expensetracker.dto.SummaryResponseDto;
+import com.expensetracker.enums.ExpenseCategory;
+import com.expensetracker.service.ExpenseService;
+import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/expenses")
+@RequiredArgsConstructor
+public class ExpenseController {
+
+  private final ExpenseService expenseService;
+
+  @GetMapping
+  public ResponseEntity<Page<ExpenseResponseDto>> getAllExpenses(
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "20") int size,
+      @RequestParam(defaultValue = "date") String sortBy,
+      @RequestParam(defaultValue = "desc") String sortDir) {
+    if (size > 100) {
+      size = 100;
+    }
+    Sort sort =
+        sortDir.equalsIgnoreCase("asc")
+            ? Sort.by(sortBy).ascending()
+            : Sort.by(sortBy).descending();
+    Pageable pageable = PageRequest.of(page, size, sort);
+    Page<ExpenseResponseDto> expenses = expenseService.findAll(pageable);
+    return ResponseEntity.ok(expenses);
+  }
+
+  @PostMapping
+  public ResponseEntity<ExpenseResponseDto> createExpense(
+      @Valid @RequestBody ExpenseRequestDto request) {
+    ExpenseResponseDto created = expenseService.create(request);
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .header("Location", "/api/expenses/" + created.getId())
+        .body(created);
+  }
+
+  @PutMapping("/{id}")
+  public ResponseEntity<ExpenseResponseDto> updateExpense(
+      @PathVariable Long id, @Valid @RequestBody ExpenseRequestDto request) {
+    ExpenseResponseDto updated = expenseService.update(id, request);
+    return ResponseEntity.ok(updated);
+  }
+
+  @DeleteMapping("/{id}")
+  public ResponseEntity<Void> deleteExpense(@PathVariable Long id) {
+    expenseService.delete(id);
+    return ResponseEntity.noContent().build();
+  }
+
+  @GetMapping("/summary")
+  public ResponseEntity<SummaryResponseDto> getSummary() {
+    SummaryResponseDto summary = expenseService.calculateSummary();
+    return ResponseEntity.ok(summary);
+  }
+
+  @GetMapping("/filter")
+  public ResponseEntity<List<ExpenseResponseDto>> filterExpenses(
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate startDate,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate endDate,
+      @RequestParam(required = false) List<ExpenseCategory> categories) {
+    List<ExpenseResponseDto> filtered = expenseService.filter(startDate, endDate, categories);
+    return ResponseEntity.ok(filtered);
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/controller/HealthController.java>>>
+package com.expensetracker.controller;
+
+import java.time.Instant;
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class HealthController {
+
+  @GetMapping("/health")
+  public ResponseEntity<Map<String, Object>> healthCheck() {
+    return ResponseEntity.ok(
+        Map.of(
+            "status", "UP",
+            "timestamp", Instant.now().toString(),
+            "service", "expense-tracker-backend",
+            "version", "1.0.0"));
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/exception/ResourceNotFoundException.java>>>
+package com.expensetracker.exception;
+
+public class ResourceNotFoundException extends RuntimeException {
+
+  public ResourceNotFoundException(String message) {
+    super(message);
+  }
+
+  public ResourceNotFoundException(String message, Throwable cause) {
+    super(message, cause);
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/java/com/expensetracker/exception/GlobalExceptionHandler.java>>>
+package com.expensetracker.exception;
+
+import com.expensetracker.dto.ErrorResponseDto;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+@ControllerAdvice
+@Slf4j
+public class GlobalExceptionHandler {
+
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  public ResponseEntity<ErrorResponseDto> handleValidationException(
+      MethodArgumentNotValidException ex, HttpServletRequest request) {
+    log.error("Validation error: {}", ex.getMessage());
+    Map<String, String> fieldErrors = new HashMap<>();
+    ex.getBindingResult()
+        .getAllErrors()
+        .forEach(
+            error -> {
+              String fieldName = ((FieldError) error).getField();
+              String errorMessage = error.getDefaultMessage();
+              fieldErrors.put(fieldName, errorMessage);
+            });
+
+    ErrorResponseDto errorResponse =
+        new ErrorResponseDto(
+            Instant.now(),
+            HttpStatus.BAD_REQUEST.value(),
+            HttpStatus.BAD_REQUEST.getReasonPhrase(),
+            "Validation failed",
+            request.getRequestURI(),
+            fieldErrors);
+
+    return ResponseEntity.badRequest().body(errorResponse);
+  }
+
+  @ExceptionHandler(ConstraintViolationException.class)
+  public ResponseEntity<ErrorResponseDto> handleConstraintViolationException(
+      ConstraintViolationException ex, HttpServletRequest request) {
+    log.error("Constraint violation: {}", ex.getMessage());
+    Map<String, String> fieldErrors = new HashMap<>();
+    ex.getConstraintViolations()
+        .forEach(
+            violation -> {
+              String fieldName = violation.getPropertyPath().toString();
+              String errorMessage = violation.getMessage();
+              fieldErrors.put(fieldName, errorMessage);
+            });
+
+    ErrorResponseDto errorResponse =
+        new ErrorResponseDto(
+            Instant.now(),
+            HttpStatus.BAD_REQUEST.value(),
+            HttpStatus.BAD_REQUEST.getReasonPhrase(),
+            "Validation failed",
+            request.getRequestURI(),
+            fieldErrors);
+
+    return ResponseEntity.badRequest().body(errorResponse);
+  }
+
+  @ExceptionHandler(ResourceNotFoundException.class)
+  public ResponseEntity<ErrorResponseDto> handleResourceNotFoundException(
+      ResourceNotFoundException ex, HttpServletRequest request) {
+    log.error("Resource not found: {}", ex.getMessage());
+    ErrorResponseDto errorResponse =
+        new ErrorResponseDto(
+            Instant.now(),
+            HttpStatus.NOT_FOUND.value(),
+            HttpStatus.NOT_FOUND.getReasonPhrase(),
+            ex.getMessage(),
+            request.getRequestURI(),
+            null);
+
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+  }
+
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  public ResponseEntity<ErrorResponseDto> handleTypeMismatchException(
+      MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+    log.error("Type mismatch: {}", ex.getMessage());
+    String errorMessage =
+        String.format(
+            "Invalid value '%s' for parameter '%s'. Expected type: %s",
+            ex.getValue(),
+            ex.getName(),
+            ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "unknown");
+
+    ErrorResponseDto errorResponse =
+        new ErrorResponseDto(
+            Instant.now(),
+            HttpStatus.BAD_REQUEST.value(),
+            HttpStatus.BAD_REQUEST.getReasonPhrase(),
+            errorMessage,
+            request.getRequestURI(),
+            null);
+
+    return ResponseEntity.badRequest().body(errorResponse);
+  }
+
+  @ExceptionHandler(Exception.class)
+  public ResponseEntity<ErrorResponseDto> handleGenericException(
+      Exception ex, HttpServletRequest request) {
+    log.error("Internal server error", ex);
+    ErrorResponseDto errorResponse =
+        new ErrorResponseDto(
+            Instant.now(),
+            HttpStatus.INTERNAL_SERVER_ERROR.value(),
+            HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
+            "An unexpected error occurred. Please try again later.",
+            request.getRequestURI(),
+            null);
+
+    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/resources/application.yml>>>
+spring:
+  application:
+    name: expense-tracker-backend
+
+  jpa:
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    validate-on-migrate: true
+
+server:
+  port: 8080
+  shutdown: graceful
+  error:
+    include-message: always
+    include-binding-errors: always
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    root: INFO
+    com.expensetracker: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+spring.lifecycle.timeout-per-shutdown-phase: 30s
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/resources/application-dev.yml>>>
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    database-platform: org.hibernate.dialect.H2Dialect
+
+  flyway:
+    enabled: false
+
+server:
+  port: 8080
+
+cors:
+  allowed-origins: http://localhost:3000,http://localhost:5173
+
+logging:
+  level:
+    com.expensetracker: DEBUG
+    org.hibernate.SQL: DEBUG
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/resources/application-prod.yml>>>
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    database-platform: org.hibernate.dialect.MySQL8Dialect
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    validate-on-migrate: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+  error:
+    include-stacktrace: never
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS}
+
+logging:
+  level:
+    com.expensetracker: INFO
+    org.springframework: WARN
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/resources/db/migration/V1__create_expenses_table.sql>>>
+-- V1: Create expenses table with initial schema
+CREATE TABLE expenses (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(100) NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    category ENUM('FOOD', 'TRAVEL', 'BILLS', 'SHOPPING', 'OTHER') NOT NULL,
+    date DATE NOT NULL,
+    note TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT check_positive_amount CHECK (amount > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/resources/db/migration/V2__add_date_index.sql>>>
+-- V2: Add index on date column for sorting and range queries
+CREATE INDEX idx_expenses_date ON expenses (date DESC);
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/resources/db/migration/V3__add_category_index.sql>>>
+-- V3: Add index on category column for filtering and aggregation
+CREATE INDEX idx_expenses_category ON expenses (category);
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/resources/db/migration/V4__add_composite_index.sql>>>
+-- V4: Add composite index for combined date and category filtering
+CREATE INDEX idx_expenses_date_category ON expenses (date DESC, category);
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/main/resources/db/migration/V5__seed_sample_data.sql>>>
+-- V5: Seed sample expenses for development and demo purposes
+INSERT INTO expenses (title, amount, category, date, note) VALUES
+    ('Weekly Groceries', 45.67, 'FOOD', '2026-04-14', 'Weekly shopping at supermarket'),
+    ('Electricity Bill', 120.00, 'BILLS', '2026-04-01', 'Monthly electricity payment for April'),
+    ('Uber to Airport', 35.50, 'TRAVEL', '2026-04-10', 'Ride to airport for business trip'),
+    ('New Headphones', 79.99, 'SHOPPING', '2026-04-12', 'Wireless noise-cancelling headphones'),
+    ('Charity Donation', 25.00, 'OTHER', '2026-04-15', 'Monthly donation to local food bank'),
+    ('Coffee & Lunch', 18.30, 'FOOD', '2026-04-16', 'Lunch meeting with colleague'),
+    ('Internet Subscription', 59.99, 'BILLS', '2026-04-05', 'Monthly broadband internet bill'),
+    ('Bus Pass Monthly', 95.00, 'TRAVEL', '2026-04-01', 'Monthly transit pass renewal'),
+    ('T-Shirt Online', 29.99, 'SHOPPING', '2026-04-08', 'Casual t-shirt from online store'),
+    ('Dinner with Friends', 52.80, 'FOOD', '2026-04-18', 'Weekend dinner at Italian restaurant');
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/test/java/com/expensetracker/ExpenseTrackerApplicationTests.java>>>
+package com.expensetracker;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+
+@SpringBootTest
+@ActiveProfiles("dev")
+class ExpenseTrackerApplicationTests {
+
+  @Test
+  void contextLoads() {}
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/test/java/com/expensetracker/controller/ExpenseControllerTest.java>>>
+package com.expensetracker.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.expensetracker.dto.ExpenseRequestDto;
+import com.expensetracker.dto.ExpenseResponseDto;
+import com.expensetracker.enums.ExpenseCategory;
+import com.expensetracker.service.ExpenseService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(ExpenseController.class)
+class ExpenseControllerTest {
+
+  @Autowired private MockMvc mockMvc;
+
+  @Autowired private ObjectMapper objectMapper;
+
+  @MockBean private ExpenseService expenseService;
+
+  private ExpenseRequestDto requestDto;
+  private ExpenseResponseDto responseDto;
+
+  @BeforeEach
+  void setUp() {
+    requestDto =
+        new ExpenseRequestDto(
+            "Test Expense",
+            new BigDecimal("50.00"),
+            ExpenseCategory.FOOD,
+            LocalDate.of(2026, 4, 18),
+            "Test note");
+
+    responseDto =
+        new ExpenseResponseDto(
+            1L,
+            "Test Expense",
+            new BigDecimal("50.00"),
+            ExpenseCategory.FOOD,
+            LocalDate.of(2026, 4, 18),
+            "Test note",
+            Instant.now());
+  }
+
+  @Test
+  void shouldGetAllExpenses() throws Exception {
+    Page<ExpenseResponseDto> page = new PageImpl<>(List.of(responseDto));
+    when(expenseService.findAll(any())).thenReturn(page);
+
+    mockMvc
+        .perform(get("/api/expenses").param("page", "0").param("size", "20"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content").isArray())
+        .andExpect(jsonPath("$.content[0].title").value("Test Expense"))
+        .andExpect(jsonPath("$.totalElements").value(1));
+  }
+
+  @Test
+  void shouldCreateExpense() throws Exception {
+    when(expenseService.create(any(ExpenseRequestDto.class))).thenReturn(responseDto);
+
+    mockMvc
+        .perform(
+            post("/api/expenses")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(requestDto)))
+        .andExpect(status().isCreated())
+        .andExpect(header().exists("Location"))
+        .andExpect(jsonPath("$.id").value(1))
+        .andExpect(jsonPath("$.title").value("Test Expense"))
+        .andExpect(jsonPath("$.amount").value(50.00));
+  }
+
+  @Test
+  void shouldReturnBadRequestForInvalidExpense() throws Exception {
+    ExpenseRequestDto invalidDto =
+        new ExpenseRequestDto(
+            "", new BigDecimal("-10.00"), ExpenseCategory.FOOD, LocalDate.of(2026, 4, 18), null);
+
+    mockMvc
+        .perform(
+            post("/api/expenses")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidDto)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message").value("Validation failed"))
+        .andExpect(jsonPath("$.fieldErrors").exists());
+  }
+
+  @Test
+  void shouldUpdateExpense() throws Exception {
+    when(expenseService.update(eq(1L), any(ExpenseRequestDto.class))).thenReturn(responseDto);
+
+    mockMvc
+        .perform(
+            put("/api/expenses/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(requestDto)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(1))
+        .andExpect(jsonPath("$.title").value("Test Expense"));
+  }
+
+  @Test
+  void shouldDeleteExpense() throws Exception {
+    mockMvc.perform(delete("/api/expenses/1")).andExpect(status().isNoContent());
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/test/java/com/expensetracker/service/ExpenseServiceTest.java>>>
+package com.expensetracker.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import com.expensetracker.dto.ExpenseRequestDto;
+import com.expensetracker.dto.ExpenseResponseDto;
+import com.expensetracker.dto.SummaryResponseDto;
+import com.expensetracker.entity.Expense;
+import com.expensetracker.enums.ExpenseCategory;
+import com.expensetracker.exception.ResourceNotFoundException;
+import com.expensetracker.repository.ExpenseRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+@ExtendWith(MockitoExtension.class)
+class ExpenseServiceTest {
+
+  @Mock private ExpenseRepository expenseRepository;
+
+  @InjectMocks private ExpenseServiceImpl expenseService;
+
+  private ExpenseRequestDto requestDto;
+  private Expense expense;
+
+  @BeforeEach
+  void setUp() {
+    requestDto =
+        new ExpenseRequestDto(
+            "Test Expense",
+            new BigDecimal("50.00"),
+            ExpenseCategory.FOOD,
+            LocalDate.of(2026, 4, 18),
+            "Test note");
+
+    expense = new Expense();
+    expense.setId(1L);
+    expense.setTitle("Test Expense");
+    expense.setAmount(new BigDecimal("50.00"));
+    expense.setCategory(ExpenseCategory.FOOD);
+    expense.setDate(LocalDate.of(2026, 4, 18));
+    expense.setNote("Test note");
+  }
+
+  @Test
+  void shouldCreateExpense() {
+    when(expenseRepository.save(any(Expense.class))).thenReturn(expense);
+
+    ExpenseResponseDto result = expenseService.create(requestDto);
+
+    assertThat(result).isNotNull();
+    assertThat(result.getId()).isEqualTo(1L);
+    assertThat(result.getTitle()).isEqualTo("Test Expense");
+    assertThat(result.getAmount()).isEqualByComparingTo(new BigDecimal("50.00"));
+    verify(expenseRepository, times(1)).save(any(Expense.class));
+  }
+
+  @Test
+  void shouldFindAllExpenses() {
+    Pageable pageable = PageRequest.of(0, 20);
+    Page<Expense> page = new PageImpl<>(List.of(expense));
+    when(expenseRepository.findAll(pageable)).thenReturn(page);
+
+    Page<ExpenseResponseDto> result = expenseService.findAll(pageable);
+
+    assertThat(result).isNotNull();
+    assertThat(result.getContent()).hasSize(1);
+    assertThat(result.getContent().get(0).getTitle()).isEqualTo("Test Expense");
+    verify(expenseRepository, times(1)).findAll(pageable);
+  }
+
+  @Test
+  void shouldUpdateExpense() {
+    when(expenseRepository.findById(1L)).thenReturn(Optional.of(expense));
+    when(expenseRepository.save(any(Expense.class))).thenReturn(expense);
+
+    ExpenseResponseDto result = expenseService.update(1L, requestDto);
+
+    assertThat(result).isNotNull();
+    verify(expenseRepository, times(1)).findById(1L);
+    verify(expenseRepository, times(1)).save(any(Expense.class));
+  }
+
+  @Test
+  void shouldThrowExceptionWhenUpdatingNonExistentExpense() {
+    when(expenseRepository.findById(999L)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> expenseService.update(999L, requestDto))
+        .isInstanceOf(ResourceNotFoundException.class)
+        .hasMessageContaining("Expense not found with ID: 999");
+  }
+
+  @Test
+  void shouldDeleteExpense() {
+    when(expenseRepository.existsById(1L)).thenReturn(true);
+    doNothing().when(expenseRepository).deleteById(1L);
+
+    expenseService.delete(1L);
+
+    verify(expenseRepository, times(1)).existsById(1L);
+    verify(expenseRepository, times(1)).deleteById(1L);
+  }
+
+  @Test
+  void shouldThrowExceptionWhenDeletingNonExistentExpense() {
+    when(expenseRepository.existsById(999L)).thenReturn(false);
+
+    assertThatThrownBy(() -> expenseService.delete(999L))
+        .isInstanceOf(ResourceNotFoundException.class)
+        .hasMessageContaining("Expense not found with ID: 999");
+  }
+
+  @Test
+  void shouldCalculateSummary() {
+    when(expenseRepository.calculateTotalAmount()).thenReturn(new BigDecimal("100.00"));
+    Object[] categoryRow = {ExpenseCategory.FOOD, new BigDecimal("50.00"), 2L};
+    when(expenseRepository.findCategorySummary()).thenReturn(List.of(categoryRow));
+
+    SummaryResponseDto result = expenseService.calculateSummary();
+
+    assertThat(result).isNotNull();
+    assertThat(result.getTotalAmount()).isEqualByComparingTo(new BigDecimal("100.00"));
+    assertThat(result.getCategorySummaries()).hasSize(5);
+    verify(expenseRepository, times(1)).calculateTotalAmount();
+    verify(expenseRepository, times(1)).findCategorySummary();
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/src/test/java/com/expensetracker/repository/ExpenseRepositoryTest.java>>>
+package com.expensetracker.repository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.expensetracker.entity.Expense;
+import com.expensetracker.enums.ExpenseCategory;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.test.context.ActiveProfiles;
+
+@DataJpaTest
+@ActiveProfiles("dev")
+class ExpenseRepositoryTest {
+
+  @Autowired private ExpenseRepository expenseRepository;
+
+  @Autowired private TestEntityManager entityManager;
+
+  private Expense sampleExpense;
+
+  @BeforeEach
+  void setUp() {
+    sampleExpense = new Expense();
+    sampleExpense.setTitle("Test Expense");
+    sampleExpense.setAmount(new BigDecimal("50.00"));
+    sampleExpense.setCategory(ExpenseCategory.FOOD);
+    sampleExpense.setDate(LocalDate.of(2026, 4, 18));
+    sampleExpense.setNote("Test note");
+  }
+
+  @Test
+  void shouldSaveExpense() {
+    Expense saved = expenseRepository.save(sampleExpense);
+
+    assertThat(saved.getId()).isNotNull();
+    assertThat(saved.getTitle()).isEqualTo("Test Expense");
+    assertThat(saved.getAmount()).isEqualByComparingTo(new BigDecimal("50.00"));
+    assertThat(saved.getCategory()).isEqualTo(ExpenseCategory.FOOD);
+  }
+
+  @Test
+  void shouldCalculateTotalAmount() {
+    entityManager.persist(sampleExpense);
+
+    Expense expense2 = new Expense();
+    expense2.setTitle("Expense 2");
+    expense2.setAmount(new BigDecimal("30.00"));
+    expense2.setCategory(ExpenseCategory.TRAVEL);
+    expense2.setDate(LocalDate.of(2026, 4, 17));
+    entityManager.persistAndFlush(expense2);
+
+    BigDecimal total = expenseRepository.calculateTotalAmount();
+
+    assertThat(total).isEqualByComparingTo(new BigDecimal("80.00"));
+  }
+
+  @Test
+  void shouldFilterByDateRange() {
+    entityManager.persist(sampleExpense);
+
+    Expense expense2 = new Expense();
+    expense2.setTitle("Expense 2");
+    expense2.setAmount(new BigDecimal("30.00"));
+    expense2.setCategory(ExpenseCategory.TRAVEL);
+    expense2.setDate(LocalDate.of(2026, 4, 10));
+    entityManager.persistAndFlush(expense2);
+
+    List<Expense> filtered =
+        expenseRepository.findByDateBetween(LocalDate.of(2026, 4, 15), LocalDate.of(2026, 4, 20));
+
+    assertThat(filtered).hasSize(1);
+    assertThat(filtered.get(0).getTitle()).isEqualTo("Test Expense");
+  }
+
+  @Test
+  void shouldFilterByCategory() {
+    entityManager.persist(sampleExpense);
+
+    Expense expense2 = new Expense();
+    expense2.setTitle("Expense 2");
+    expense2.setAmount(new BigDecimal("30.00"));
+    expense2.setCategory(ExpenseCategory.TRAVEL);
+    expense2.setDate(LocalDate.of(2026, 4, 17));
+    entityManager.persistAndFlush(expense2);
+
+    List<Expense> filtered = expenseRepository.findByCategoryIn(List.of(ExpenseCategory.FOOD));
+
+    assertThat(filtered).hasSize(1);
+    assertThat(filtered.get(0).getCategory()).isEqualTo(ExpenseCategory.FOOD);
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-backend/Dockerfile>>>
+# ============================================================
+# Stage 1: Build — Compile Java source and package JAR
+# ============================================================
+FROM maven:3.9.6-eclipse-temurin-17-alpine AS build
+
+WORKDIR /app
+
+# Copy dependency descriptor first for layer caching
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+
+# Copy source code and build
+COPY src/ src/
+RUN mvn clean package -DskipTests -B
+
+# ============================================================
+# Stage 2: Runtime — Minimal JRE image, non-root user
+# ============================================================
+FROM eclipse-temurin:17-jre-alpine AS runtime
+
+# Security: run as non-root user
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
+WORKDIR /app
+
+# Copy JAR from build stage
+COPY --from=build /app/target/expense-tracker-backend-1.0.0.jar app.jar
+
+# Create log directory
+RUN mkdir -p /var/log/expense-tracker && \
+    chown -R appuser:appgroup /var/log/expense-tracker /app
+
+# Switch to non-root user
+USER appuser
+
+# Expose application port
+EXPOSE 8080
+
+# JVM configuration for containers
+ENV JAVA_OPTS="-XX:+UseContainerSupport \
+  -XX:MaxRAMPercentage=75.0 \
+  -XX:+ExitOnOutOfMemoryError \
+  -Djava.security.egd=file:/dev/./urandom"
+
+# Health check: Spring Boot Actuator
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health || exit 1
+
+# Proper signal handling: exec form receives SIGTERM for graceful shutdown
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/package.json>>>
+{
+  "name": "expense-tracker-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "start": "vite preview --port 3000",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "lint:fix": "eslint . --ext ts,tsx --fix",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@tanstack/react-query": "^5.28.9",
+    "zustand": "^4.5.2",
+    "react-hook-form": "^7.51.2",
+    "zod": "^3.22.4",
+    "@hookform/resolvers": "^3.3.4",
+    "axios": "^1.6.8",
+    "@radix-ui/react-dialog": "^1.0.5",
+    "@radix-ui/react-select": "^2.0.0",
+    "@radix-ui/react-popover": "^1.0.7",
+    "lucide-react": "^0.363.0",
+    "date-fns": "^3.6.0",
+    "react-router-dom": "^6.22.3",
+    "clsx": "^2.1.0",
+    "tailwind-merge": "^2.2.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5",
+    "vite": "^6.0.0",
+    "@vitejs/plugin-react": "^4.2.1",
+    "tailwindcss": "^4.0.0",
+    "postcss": "^8.4.38",
+    "autoprefixer": "^10.4.19",
+    "vitest": "^1.4.0",
+    "@testing-library/react": "^14.2.2",
+    "@testing-library/jest-dom": "^6.4.2",
+    "@testing-library/user-event": "^14.5.2",
+    "jsdom": "^24.0.0",
+    "eslint": "^8.57.0",
+    "@typescript-eslint/parser": "^7.4.0",
+    "@typescript-eslint/eslint-plugin": "^7.4.0",
+    "eslint-plugin-react": "^7.34.1",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "prettier": "^3.2.5",
+    "eslint-config-prettier": "^9.1.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/tsconfig.json>>>
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src"],
+  "references": [{ "path": "./tsconfig.node.json" }]
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/tsconfig.node.json>>>
+{
+  "compilerOptions": {
+    "composite": true,
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true
+  },
+  "include": ["vite.config.ts", "vitest.config.ts", "tailwind.config.ts", "postcss.config.js"]
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/vite.config.ts>>>
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
+  },
+  server: {
+    port: 3000,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+    },
+  },
+  build: {
+    outDir: 'dist',
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom'],
+          query: ['@tanstack/react-query'],
+          ui: ['@radix-ui/react-dialog', '@radix-ui/react-select', '@radix-ui/react-popover'],
+        },
+      },
+    },
+  },
+});
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/vitest.config.ts>>>
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
+  },
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    css: true,
+  },
+});
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/tailwind.config.ts>>>
+import type { Config } from 'tailwindcss';
+
+export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          50: '#EFF6FF',
+          100: '#DBEAFE',
+          500: '#3B82F6',
+          600: '#2563EB',
+          700: '#1D4ED8',
+        },
+        category: {
+          food: { bg: '#DCFCE7', text: '#15803D' },
+          travel: { bg: '#DBEAFE', text: '#1D4ED8' },
+          bills: { bg: '#FED7AA', text: '#C2410C' },
+          shopping: { bg: '#F3E8FF', text: '#7E22CE' },
+          other: { bg: '#F3F4F6', text: '#374151' },
+        },
+      },
+      animation: {
+        'slide-up': 'slideUp 200ms ease-out',
+        'slide-down': 'slideDown 150ms ease-in',
+        'fade-in': 'fadeIn 200ms ease-out',
+        'fade-out': 'fadeOut 150ms ease-in',
+        'pulse-skeleton': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+      },
+      keyframes: {
+        slideUp: {
+          '0%': { transform: 'translateY(10px)', opacity: '0' },
+          '100%': { transform: 'translateY(0)', opacity: '1' },
+        },
+        slideDown: {
+          '0%': { transform: 'translateY(0)', opacity: '1' },
+          '100%': { transform: 'translateY(10px)', opacity: '0' },
+        },
+        fadeIn: {
+          '0%': { opacity: '0', transform: 'scale(0.95)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        fadeOut: {
+          '0%': { opacity: '1', transform: 'scale(1)' },
+          '100%': { opacity: '0', transform: 'scale(0.95)' },
+        },
+      },
+    },
+  },
+  plugins: [],
+} satisfies Config;
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/postcss.config.js>>>
+export default {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+};
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/eslint.config.js>>>
+import typescriptParser from '@typescript-eslint/parser';
+import typescriptPlugin from '@typescript-eslint/eslint-plugin';
+import reactPlugin from 'eslint-plugin-react';
+import reactHooksPlugin from 'eslint-plugin-react-hooks';
+
+export default [
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    languageOptions: {
+      parser: typescriptParser,
+      parserOptions: {
+        ecmaVersion: 2020,
+        sourceType: 'module',
+        ecmaFeatures: { jsx: true },
+      },
+    },
+    plugins: {
+      '@typescript-eslint': typescriptPlugin,
+      react: reactPlugin,
+      'react-hooks': reactHooksPlugin,
+    },
+    rules: {
+      ...typescriptPlugin.configs.recommended.rules,
+      ...reactHooksPlugin.configs.recommended.rules,
+      'react/react-in-jsx-scope': 'off',
+      'react/prop-types': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+      '@typescript-eslint/no-explicit-any': 'error',
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
+    },
+    settings: {
+      react: { version: 'detect' },
+    },
+  },
+  {
+    ignores: ['dist/', 'node_modules/', '*.config.*'],
+  },
+];
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/prettier.config.js>>>
+export default {
+  semi: true,
+  singleQuote: true,
+  tabWidth: 2,
+  trailingComma: 'all',
+  printWidth: 100,
+  bracketSpacing: true,
+  arrowParens: 'always',
+  endOfLine: 'lf',
+};
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/index.html>>>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Expense Tracker - Track and manage your personal expenses" />
+    <title>Expense Tracker</title>
+  </head>
+  <body class="bg-gray-50 text-gray-900 antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/public/favicon.svg>>>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <line x1="12" y1="1" x2="12" y2="23"></line>
+  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+</svg>
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/main.tsx>>>
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter } from 'react-router-dom';
+import App from './App';
+import './index.css';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,
+      gcTime: 10 * 60 * 1000,
+      retry: 3,
+      refetchOnWindowFocus: true,
+    },
+    mutations: {
+      retry: 0,
+    },
+  },
+});
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </QueryClientProvider>
+  </React.StrictMode>,
+);
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/App.tsx>>>
+import { Routes, Route } from 'react-router-dom';
+import { Toaster } from './components/shared/Toast';
+import { ErrorBoundary } from './components/shared/ErrorBoundary';
+import DashboardPage from './pages/DashboardPage';
+import NotFoundPage from './pages/NotFoundPage';
+
+function App() {
+  return (
+    <ErrorBoundary>
+      <Routes>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+      <Toaster />
+    </ErrorBoundary>
+  );
+}
+
+export default App;
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/index.css>>>
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family:
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      'Helvetica Neue',
+      Arial,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/types/expense.ts>>>
+export type ExpenseCategory = 'FOOD' | 'TRAVEL' | 'BILLS' | 'SHOPPING' | 'OTHER';
+
+export interface Expense {
+  id: number;
+  title: string;
+  amount: number;
+  category: ExpenseCategory;
+  date: string;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface ExpenseFormData {
+  title: string;
+  amount: number;
+  category: ExpenseCategory;
+  date: string;
+  note?: string;
+}
+
+export interface CategorySummary {
+  category: ExpenseCategory;
+  totalAmount: number;
+  count: number;
+}
+
+export interface ExpenseSummary {
+  totalAmount: number;
+  categorySummaries: CategorySummary[];
+}
+
+export interface ExpenseFilterParams {
+  startDate?: string;
+  endDate?: string;
+  categories?: ExpenseCategory[];
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/types/api.ts>>>
+export interface Page<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
+  first: boolean;
+  size: number;
+  number: number;
+  numberOfElements: number;
+  empty: boolean;
+}
+
+export interface ApiError {
+  timestamp: string;
+  status: number;
+  error: string;
+  message: string;
+  path: string;
+  fieldErrors: Record<string, string> | null;
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/api/client.ts>>>
+import axios, {
+  type AxiosInstance,
+  type AxiosError,
+  type InternalAxiosRequestConfig,
+} from 'axios';
+import type { ApiError } from '@/types/api';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+
+export const apiClient: AxiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 10_000,
+  headers: {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  },
+});
+
+// Request interceptor
+apiClient.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    config.headers.set('X-Correlation-ID', crypto.randomUUID());
+    return config;
+  },
+  (error: AxiosError) => {
+    return Promise.reject(error);
+  },
+);
+
+// Response interceptor
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: AxiosError<ApiError>) => {
+    if (error.response) {
+      const apiError: ApiError = {
+        timestamp: error.response.data?.timestamp ?? new Date().toISOString(),
+        status: error.response.status,
+        error: error.response.data?.error ?? 'Unknown Error',
+        message: error.response.data?.message ?? 'An unexpected error occurred.',
+        path: error.response.data?.path ?? '',
+        fieldErrors: error.response.data?.fieldErrors ?? null,
+      };
+      return Promise.reject(apiError);
+    } else if (error.request) {
+      const networkError: ApiError = {
+        timestamp: new Date().toISOString(),
+        status: 0,
+        error: 'Network Error',
+        message: 'Network error. Check your connection and try again.',
+        path: '',
+        fieldErrors: null,
+      };
+      return Promise.reject(networkError);
+    }
+    return Promise.reject(error);
+  },
+);
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/api/expenses.ts>>>
+import { apiClient } from './client';
+import type { Page } from '@/types/api';
+import type { Expense, ExpenseFormData, ExpenseSummary, ExpenseFilterParams } from '@/types/expense';
+
+export async function fetchExpenses(params: {
+  page?: number;
+  size?: number;
+  sortBy?: string;
+  sortDir?: string;
+}): Promise<Page<Expense>> {
+  const { page = 0, size = 20, sortBy = 'date', sortDir = 'desc' } = params;
+  const response = await apiClient.get<Page<Expense>>('/expenses', {
+    params: { page, size, sortBy, sortDir },
+  });
+  return response.data;
+}
+
+export async function createExpense(data: ExpenseFormData): Promise<Expense> {
+  const response = await apiClient.post<Expense>('/expenses', data);
+  return response.data;
+}
+
+export async function updateExpense(id: number, data: ExpenseFormData): Promise<Expense> {
+  const response = await apiClient.put<Expense>(`/expenses/${id}`, data);
+  return response.data;
+}
+
+export async function deleteExpense(id: number): Promise<void> {
+  await apiClient.delete(`/expenses/${id}`);
+}
+
+export async function fetchSummary(): Promise<ExpenseSummary> {
+  const response = await apiClient.get<ExpenseSummary>('/expenses/summary');
+  return response.data;
+}
+
+export async function fetchFilteredExpenses(params: ExpenseFilterParams): Promise<Expense[]> {
+  const queryParams: Record<string, string> = {};
+
+  if (params.startDate) {
+    queryParams.startDate = params.startDate;
+  }
+  if (params.endDate) {
+    queryParams.endDate = params.endDate;
+  }
+  if (params.categories && params.categories.length > 0) {
+    queryParams.categories = params.categories.join(',');
+  }
+
+  const response = await apiClient.get<Expense[]>('/expenses/filter', {
+    params: queryParams,
+  });
+  return response.data;
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/hooks/useExpenses.ts>>>
+import { useQuery } from '@tanstack/react-query';
+import { fetchExpenses, fetchFilteredExpenses } from '@/api/expenses';
+import type { Page } from '@/types/api';
+import type { Expense, ExpenseCategory } from '@/types/expense';
+
+export const expenseKeys = {
+  all: ['expenses'] as const,
+  lists: () => [...expenseKeys.all, 'list'] as const,
+  list: (params: { page: number }) => [...expenseKeys.lists(), params] as const,
+  filtered: (params: {
+    startDate?: string;
+    endDate?: string;
+    categories?: ExpenseCategory[];
+  }) => [...expenseKeys.all, 'filtered', params] as const,
+};
+
+interface UseExpensesParams {
+  page: number;
+  startDate?: string | null;
+  endDate?: string | null;
+  categories?: ExpenseCategory[] | null;
+}
+
+export function useExpenses({ page, startDate, endDate, categories }: UseExpensesParams) {
+  const hasFilters = Boolean(startDate || endDate || (categories && categories.length > 0));
+
+  const filteredQuery = useQuery({
+    queryKey: expenseKeys.filtered({
+      startDate: startDate ?? undefined,
+      endDate: endDate ?? undefined,
+      categories: categories ?? undefined,
+    }),
+    queryFn: () =>
+      fetchFilteredExpenses({
+        startDate: startDate ?? undefined,
+        endDate: endDate ?? undefined,
+        categories: categories ?? undefined,
+      }),
+    enabled: hasFilters,
+  });
+
+  const paginatedQuery = useQuery({
+    queryKey: expenseKeys.list({ page }),
+    queryFn: () => fetchExpenses({ page, size: 20 }),
+    enabled: !hasFilters,
+  });
+
+  if (hasFilters) {
+    const data: Page<Expense> | undefined = filteredQuery.data
+      ? {
+          content: filteredQuery.data,
+          totalElements: filteredQuery.data.length,
+          totalPages: 1,
+          last: true,
+          first: true,
+          size: filteredQuery.data.length,
+          number: 0,
+          numberOfElements: filteredQuery.data.length,
+          empty: filteredQuery.data.length === 0,
+        }
+      : undefined;
+
+    return {
+      data,
+      isLoading: filteredQuery.isLoading,
+      isError: filteredQuery.isError,
+      error: filteredQuery.error,
+      refetch: filteredQuery.refetch,
+    };
+  }
+
+  return {
+    data: paginatedQuery.data,
+    isLoading: paginatedQuery.isLoading,
+    isError: paginatedQuery.isError,
+    error: paginatedQuery.error,
+    refetch: paginatedQuery.refetch,
+  };
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/hooks/useSummary.ts>>>
+import { useQuery } from '@tanstack/react-query';
+import { fetchSummary } from '@/api/expenses';
+
+export const summaryKeys = {
+  all: ['summary'] as const,
+};
+
+export function useSummary() {
+  return useQuery({
+    queryKey: summaryKeys.all,
+    queryFn: fetchSummary,
+  });
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/hooks/useCreateExpense.ts>>>
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { createExpense } from '@/api/expenses';
+import { expenseKeys } from './useExpenses';
+import { summaryKeys } from './useSummary';
+import type { ExpenseFormData } from '@/types/expense';
+import type { ApiError } from '@/types/api';
+
+export function useCreateExpense(callbacks?: {
+  onSuccess?: () => void;
+  onError?: (error: ApiError) => void;
+}) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: ExpenseFormData) => createExpense(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+      queryClient.invalidateQueries({ queryKey: summaryKeys.all });
+      callbacks?.onSuccess?.();
+    },
+    onError: (error: ApiError) => {
+      callbacks?.onError?.(error);
+    },
+  });
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/hooks/useUpdateExpense.ts>>>
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { updateExpense } from '@/api/expenses';
+import { expenseKeys } from './useExpenses';
+import { summaryKeys } from './useSummary';
+import type { ExpenseFormData } from '@/types/expense';
+import type { ApiError } from '@/types/api';
+
+export function useUpdateExpense(callbacks?: {
+  onSuccess?: () => void;
+  onError?: (error: ApiError) => void;
+}) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: ExpenseFormData }) => updateExpense(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+      queryClient.invalidateQueries({ queryKey: summaryKeys.all });
+      callbacks?.onSuccess?.();
+    },
+    onError: (error: ApiError) => {
+      callbacks?.onError?.(error);
+    },
+  });
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/hooks/useDeleteExpense.ts>>>
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { deleteExpense } from '@/api/expenses';
+import { expenseKeys } from './useExpenses';
+import { summaryKeys } from './useSummary';
+import type { ApiError } from '@/types/api';
+
+export function useDeleteExpense(callbacks?: {
+  onSuccess?: () => void;
+  onError?: (error: ApiError) => void;
+}) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => deleteExpense(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+      queryClient.invalidateQueries({ queryKey: summaryKeys.all });
+      callbacks?.onSuccess?.();
+    },
+    onError: (error: ApiError) => {
+      callbacks?.onError?.(error);
+    },
+  });
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/hooks/useMediaQuery.ts>>>
+import { useState, useEffect } from 'react';
+
+export function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.matchMedia(query).matches;
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(query);
+    const handler = (event: MediaQueryListEvent) => setMatches(event.matches);
+
+    mediaQuery.addEventListener('change', handler);
+    setMatches(mediaQuery.matches);
+
+    return () => mediaQuery.removeEventListener('change', handler);
+  }, [query]);
+
+  return matches;
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/store/filterStore.ts>>>
+import { create } from 'zustand';
+import type { ExpenseCategory } from '@/types/expense';
+
+interface FilterState {
+  startDate: string | null;
+  endDate: string | null;
+  categories: ExpenseCategory[] | null;
+}
+
+interface FilterActions {
+  setDateRange: (startDate: string | null, endDate: string | null) => void;
+  setCategories: (categories: ExpenseCategory[] | null) => void;
+  removeCategory: (category: ExpenseCategory) => void;
+  clearDateRange: () => void;
+  clearAll: () => void;
+  hasActiveFilters: () => boolean;
+}
+
+type FilterStore = FilterState & FilterActions;
+
+export const useFilterStore = create<FilterStore>((set, get) => ({
+  startDate: null,
+  endDate: null,
+  categories: null,
+
+  setDateRange: (startDate, endDate) => set({ startDate, endDate }),
+
+  setCategories: (categories) =>
+    set({ categories: categories && categories.length > 0 ? categories : null }),
+
+  removeCategory: (category) => {
+    const current = get().categories;
+    if (!current) return;
+    const updated = current.filter((c) => c !== category);
+    set({ categories: updated.length > 0 ? updated : null });
+  },
+
+  clearDateRange: () => set({ startDate: null, endDate: null }),
+
+  clearAll: () => set({ startDate: null, endDate: null, categories: null }),
+
+  hasActiveFilters: () => {
+    const { startDate, endDate, categories } = get();
+    return Boolean(startDate || endDate || (categories && categories.length > 0));
+  },
+}));
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/store/uiStore.ts>>>
+import { create } from 'zustand';
+import type { Expense } from '@/types/expense';
+
+type FormMode = 'create' | 'edit';
+
+interface UiState {
+  isFormOpen: boolean;
+  formMode: FormMode;
+  activeExpense: Expense | null;
+  isDeleteOpen: boolean;
+}
+
+interface UiActions {
+  openForm: (mode: FormMode, expense: Expense | null) => void;
+  closeForm: () => void;
+  openDelete: (expense: Expense) => void;
+  closeDelete: () => void;
+}
+
+type UiStore = UiState & UiActions;
+
+export const useUiStore = create<UiStore>((set) => ({
+  isFormOpen: false,
+  formMode: 'create',
+  activeExpense: null,
+  isDeleteOpen: false,
+
+  openForm: (mode, expense) =>
+    set({
+      isFormOpen: true,
+      formMode: mode,
+      activeExpense: expense,
+    }),
+
+  closeForm: () =>
+    set({
+      isFormOpen: false,
+      activeExpense: null,
+    }),
+
+  openDelete: (expense) =>
+    set({
+      isDeleteOpen: true,
+      activeExpense: expense,
+    }),
+
+  closeDelete: () =>
+    set({
+      isDeleteOpen: false,
+      activeExpense: null,
+    }),
+}));
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/utils/cn.ts>>>
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/utils/formatters.ts>>>
+import { format, parseISO } from 'date-fns';
+
+export function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+export function formatDate(dateString: string): string {
+  try {
+    return format(parseISO(dateString), 'MMM dd, yyyy');
+  } catch {
+    return dateString;
+  }
+}
+
+export function formatDateInput(dateString: string): string {
+  try {
+    return format(parseISO(dateString), 'yyyy-MM-dd');
+  } catch {
+    return dateString;
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/utils/constants.ts>>>
+import {
+  Utensils,
+  Plane,
+  FileText,
+  ShoppingCart,
+  MoreHorizontal,
+  type LucideIcon,
+} from 'lucide-react';
+import type { ExpenseCategory } from '@/types/expense';
+
+interface CategoryConfig {
+  label: string;
+  bgColor: string;
+  textColor: string;
+  icon: LucideIcon;
+}
+
+export const CATEGORY_CONFIG: Record<ExpenseCategory, CategoryConfig> = {
+  FOOD: {
+    label: 'Food',
+    bgColor: 'bg-green-100',
+    textColor: 'text-green-700',
+    icon: Utensils,
+  },
+  TRAVEL: {
+    label: 'Travel',
+    bgColor: 'bg-blue-100',
+    textColor: 'text-blue-700',
+    icon: Plane,
+  },
+  BILLS: {
+    label: 'Bills',
+    bgColor: 'bg-orange-100',
+    textColor: 'text-orange-700',
+    icon: FileText,
+  },
+  SHOPPING: {
+    label: 'Shopping',
+    bgColor: 'bg-purple-100',
+    textColor: 'text-purple-700',
+    icon: ShoppingCart,
+  },
+  OTHER: {
+    label: 'Other',
+    bgColor: 'bg-gray-100',
+    textColor: 'text-gray-700',
+    icon: MoreHorizontal,
+  },
+};
+
+export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'FOOD',
+  'TRAVEL',
+  'BILLS',
+  'SHOPPING',
+  'OTHER',
+];
+
+export const MAX_TITLE_LENGTH = 100;
+export const MAX_NOTE_LENGTH = 500;
+export const DEFAULT_PAGE_SIZE = 20;
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/pages/DashboardPage.tsx>>>
+import { useSearchParams } from 'react-router-dom';
+import { Header } from '@/components/layout/Header';
+import { SummaryStrip } from '@/components/features/summary/SummaryStrip';
+import { ExpenseFilters } from '@/components/features/expenses/ExpenseFilters';
+import { ExpenseList } from '@/components/features/expenses/ExpenseList';
+import { ExpenseForm } from '@/components/features/expenses/ExpenseForm';
+import { DeleteExpenseDialog } from '@/components/features/expenses/DeleteExpenseDialog';
+import { Modal } from '@/components/shared/Modal';
+import { useExpenses } from '@/hooks/useExpenses';
+import { useSummary } from '@/hooks/useSummary';
+import { useFilterStore } from '@/store/filterStore';
+import { useUiStore } from '@/store/uiStore';
+import type { Expense } from '@/types/expense';
+
+function DashboardPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const { isFormOpen, formMode, activeExpense, isDeleteOpen, openForm, closeForm, openDelete, closeDelete } =
+    useUiStore();
+
+  const { startDate, endDate, categories } = useFilterStore();
+
+  const page = parseInt(searchParams.get('page') ?? '0', 10);
+
+  const expensesQuery = useExpenses({ page, startDate, endDate, categories });
+  const summaryQuery = useSummary();
+
+  const handleAddClick = () => {
+    openForm('create', null);
+  };
+
+  const handleEditClick = (expense: Expense) => {
+    openForm('edit', expense);
+  };
+
+  const handleDeleteClick = (expense: Expense) => {
+    openDelete(expense);
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setSearchParams((prev) => {
+      prev.set('page', String(newPage));
+      return prev;
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header onAddExpense={handleAddClick} />
+
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <SummaryStrip
+          data={summaryQuery.data}
+          isLoading={summaryQuery.isLoading}
+          isError={summaryQuery.isError}
+          onRetry={() => void summaryQuery.refetch()}
+        />
+
+        <ExpenseFilters />
+
+        <ExpenseList
+          data={expensesQuery.data}
+          isLoading={expensesQuery.isLoading}
+          isError={expensesQuery.isError}
+          onRetry={() => void expensesQuery.refetch()}
+          onEdit={handleEditClick}
+          onDelete={handleDeleteClick}
+          onPageChange={handlePageChange}
+          currentPage={page}
+        />
+      </main>
+
+      <Modal
+        open={isFormOpen}
+        onClose={closeForm}
+        title={formMode === 'create' ? 'Add New Expense' : 'Edit Expense'}
+      >
+        <ExpenseForm mode={formMode} expense={activeExpense} onClose={closeForm} />
+      </Modal>
+
+      <DeleteExpenseDialog open={isDeleteOpen} expense={activeExpense} onClose={closeDelete} />
+    </div>
+  );
+}
+
+export default DashboardPage;
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/pages/NotFoundPage.tsx>>>
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/shared/Button';
+
+function NotFoundPage() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4">
+      <h1 className="text-6xl font-bold text-gray-300">404</h1>
+      <h2 className="mt-4 text-2xl font-semibold text-gray-900">Page Not Found</h2>
+      <p className="mt-2 text-center text-gray-500">
+        The page you are looking for does not exist or has been moved.
+      </p>
+      <Link to="/" className="mt-6">
+        <Button variant="primary">Go to Dashboard</Button>
+      </Link>
+    </div>
+  );
+}
+
+export default NotFoundPage;
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/layout/Header.tsx>>>
+import { Plus, DollarSign } from 'lucide-react';
+import { Button } from '@/components/shared/Button';
+
+interface HeaderProps {
+  onAddExpense: () => void;
+}
+
+export function Header({ onAddExpense }: HeaderProps) {
+  return (
+    <header className="border-b border-gray-200 bg-white shadow-sm">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600">
+            <DollarSign className="h-6 w-6 text-white" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-gray-900">Expense Tracker</h1>
+            <p className="text-xs text-gray-500">Track your spending</p>
+          </div>
+        </div>
+        <Button variant="primary" size="md" icon={<Plus className="h-4 w-4" />} onClick={onAddExpense}>
+          Add Expense
+        </Button>
+      </div>
+    </header>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/shared/Button.tsx>>>
+import { forwardRef } from 'react';
+import { Loader2 } from 'lucide-react';
+import { cn } from '@/utils/cn';
+
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type ButtonSize = 'sm' | 'md' | 'lg';
+
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  isLoading?: boolean;
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+const VARIANT_STYLES: Record<ButtonVariant, string> = {
+  primary: 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500',
+  secondary: 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 focus:ring-blue-500',
+  danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
+  ghost: 'bg-transparent text-gray-600 hover:bg-gray-100 focus:ring-blue-500',
+};
+
+const SIZE_STYLES: Record<ButtonSize, string> = {
+  sm: 'px-3 py-1.5 text-sm',
+  md: 'px-4 py-2 text-sm',
+  lg: 'px-6 py-3 text-base',
+};
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  (
+    { variant = 'primary', size = 'md', isLoading = false, icon, children, className, disabled, ...props },
+    ref,
+  ) => {
+    return (
+      <button
+        ref={ref}
+        disabled={disabled || isLoading}
+        aria-disabled={disabled || isLoading}
+        className={cn(
+          'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors',
+          'focus:outline-none focus:ring-2 focus:ring-offset-2',
+          'disabled:cursor-not-allowed disabled:opacity-50',
+          VARIANT_STYLES[variant],
+          SIZE_STYLES[size],
+          className,
+        )}
+        {...props}
+      >
+        {isLoading ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : icon ? (
+          <span aria-hidden="true">{icon}</span>
+        ) : null}
+        {children}
+      </button>
+    );
+  },
+);
+
+Button.displayName = 'Button';
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/shared/Modal.tsx>>>
+import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
+import { cn } from '@/utils/cn';
+
+interface ModalProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+  className?: string;
+}
+
+export function Modal({ open, onClose, title, description, children, className }: ModalProps) {
+  return (
+    <Dialog.Root open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
+        <Dialog.Content
+          className={cn(
+            'fixed z-50 w-full max-w-[520px] rounded-xl bg-white p-6 shadow-xl',
+            'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2',
+            'data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out',
+            'max-h-[90vh] overflow-y-auto',
+            className,
+          )}
+          aria-describedby={description ? 'modal-description' : undefined}
+        >
+          <div className="flex items-center justify-between">
+            <Dialog.Title className="text-xl font-semibold text-gray-900">{title}</Dialog.Title>
+            <Dialog.Close asChild>
+              <button
+                className="rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </Dialog.Close>
+          </div>
+
+          {description && (
+            <Dialog.Description id="modal-description" className="mt-2 text-sm text-gray-500">
+              {description}
+            </Dialog.Description>
+          )}
+
+          <div className="mt-6">{children}</div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/shared/Toast.tsx>>>
+import { useState, useEffect, useCallback } from 'react';
+import { X, CheckCircle, AlertCircle, Info } from 'lucide-react';
+import { cn } from '@/utils/cn';
+
+type ToastType = 'success' | 'error' | 'info';
+
+interface ToastMessage {
+  id: string;
+  type: ToastType;
+  message: string;
+}
+
+let addToastFn: ((type: ToastType, message: string) => void) | null = null;
+
+export function toast(type: ToastType, message: string) {
+  addToastFn?.(type, message);
+}
+
+const ICONS: Record<ToastType, React.ReactNode> = {
+  success: <CheckCircle className="h-5 w-5 text-green-500" />,
+  error: <AlertCircle className="h-5 w-5 text-red-500" />,
+  info: <Info className="h-5 w-5 text-blue-500" />,
+};
+
+const STYLES: Record<ToastType, string> = {
+  success: 'border-green-200 bg-green-50',
+  error: 'border-red-200 bg-red-50',
+  info: 'border-blue-200 bg-blue-50',
+};
+
+export function Toaster() {
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const addToast = useCallback((type: ToastType, message: string) => {
+    const id = crypto.randomUUID();
+    setToasts((prev) => [...prev, { id, type, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4000);
+  }, []);
+
+  const removeToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  useEffect(() => {
+    addToastFn = addToast;
+    return () => {
+      addToastFn = null;
+    };
+  }, [addToast]);
+
+  if (toasts.length === 0) return null;
+
+  return (
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+      {toasts.map((t) => (
+        <div
+          key={t.id}
+          className={cn(
+            'flex items-center gap-3 rounded-lg border px-4 py-3 shadow-lg animate-slide-up',
+            STYLES[t.type],
+          )}
+          role="alert"
+        >
+          {ICONS[t.type]}
+          <span className="text-sm font-medium text-gray-800">{t.message}</span>
+          <button
+            onClick={() => removeToast(t.id)}
+            className="ml-2 rounded-md p-1 text-gray-400 hover:text-gray-600"
+            aria-label="Dismiss"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/shared/ErrorBoundary.tsx>>>
+import { Component, type ReactNode } from 'react';
+import { Button } from './Button';
+
+interface ErrorBoundaryProps {
+  children: ReactNode;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  error: Error | null;
+}
+
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
+    console.error('ErrorBoundary caught an error:', error, errorInfo);
+  }
+
+  handleReset = (): void => {
+    this.setState({ hasError: false, error: null });
+  };
+
+  render(): ReactNode {
+    if (this.state.hasError) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4">
+          <h1 className="mt-6 text-2xl font-bold text-gray-900">Something Went Wrong</h1>
+          <p className="mt-2 max-w-md text-center text-gray-500">
+            An unexpected error occurred. Please try again.
+          </p>
+          <div className="mt-6 flex gap-3">
+            <Button variant="secondary" onClick={() => window.location.reload()}>
+              Reload Page
+            </Button>
+            <Button variant="primary" onClick={this.handleReset}>
+              Try Again
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/shared/Skeleton.tsx>>>
+import { cn } from '@/utils/cn';
+
+interface SkeletonProps {
+  className?: string;
+}
+
+export function Skeleton({ className }: SkeletonProps) {
+  return (
+    <div
+      className={cn('animate-pulse rounded-md bg-gray-200', className)}
+      aria-hidden="true"
+    />
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/shared/Badge.tsx>>>
+import { cn } from '@/utils/cn';
+import type { LucideIcon } from 'lucide-react';
+
+interface BadgeProps {
+  label: string;
+  bgColor: string;
+  textColor: string;
+  icon?: LucideIcon;
+  className?: string;
+}
+
+export function Badge({ label, bgColor, textColor, icon: Icon, className }: BadgeProps) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium',
+        bgColor,
+        textColor,
+        className,
+      )}
+    >
+      {Icon && <Icon className="h-3 w-3" aria-hidden="true" />}
+      {label}
+    </span>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/shared/Pagination.tsx>>>
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from './Button';
+
+interface PaginationProps {
+  currentPage: number;
+  totalPages: number;
+  totalElements: number;
+  onPageChange: (page: number) => void;
+}
+
+export function Pagination({ currentPage, totalPages, totalElements, onPageChange }: PaginationProps) {
+  const isFirstPage = currentPage === 0;
+  const isLastPage = currentPage >= totalPages - 1;
+
+  return (
+    <nav
+      className="mt-4 flex items-center justify-between border-t border-gray-200 px-2 py-4"
+      aria-label="Expense list pagination"
+    >
+      <p className="text-sm text-gray-500">{totalElements} total expenses</p>
+
+      <div className="flex items-center gap-4">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={isFirstPage}
+          icon={<ChevronLeft className="h-4 w-4" />}
+          aria-label="Previous page"
+        >
+          Previous
+        </Button>
+
+        <span className="text-sm font-medium text-gray-700">
+          Page {currentPage + 1} of {totalPages}
+        </span>
+
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={isLastPage}
+          aria-label="Next page"
+        >
+          Next
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
+    </nav>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/features/summary/SummaryStrip.tsx>>>
+import { Skeleton } from '@/components/shared/Skeleton';
+import { Badge } from '@/components/shared/Badge';
+import { CATEGORY_CONFIG } from '@/utils/constants';
+import { formatCurrency } from '@/utils/formatters';
+import type { ExpenseSummary } from '@/types/expense';
+
+interface SummaryStripProps {
+  data: ExpenseSummary | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+}
+
+export function SummaryStrip({ data, isLoading, isError, onRetry }: SummaryStripProps) {
+  if (isLoading) {
+    return (
+      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={i} className="h-20 rounded-lg" />
+        ))}
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-center">
+        <p className="text-sm text-red-700">Failed to load summary.</p>
+        <button onClick={onRetry} className="mt-1 text-sm font-medium text-red-600 underline hover:text-red-800">
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (!data) return null;
+
+  return (
+    <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+        <p className="text-xs font-medium uppercase text-gray-500">Total Spent</p>
+        <p className="mt-1 text-2xl font-bold text-gray-900">{formatCurrency(data.totalAmount)}</p>
+      </div>
+
+      {data.categorySummaries.map((cat) => {
+        const config = CATEGORY_CONFIG[cat.category];
+        return (
+          <div key={cat.category} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center gap-2">
+              <Badge label={config.label} bgColor={config.bgColor} textColor={config.textColor} icon={config.icon} />
+            </div>
+            <p className="mt-2 text-lg font-semibold text-gray-900">{formatCurrency(cat.totalAmount)}</p>
+            <p className="text-xs text-gray-500">{cat.count} expenses</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/features/summary/CategoryCard.tsx>>>
+import { Badge } from '@/components/shared/Badge';
+import { CATEGORY_CONFIG } from '@/utils/constants';
+import { formatCurrency } from '@/utils/formatters';
+import type { CategorySummary } from '@/types/expense';
+
+interface CategoryCardProps {
+  summary: CategorySummary;
+}
+
+export function CategoryCard({ summary }: CategoryCardProps) {
+  const config = CATEGORY_CONFIG[summary.category];
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+      <Badge label={config.label} bgColor={config.bgColor} textColor={config.textColor} icon={config.icon} />
+      <p className="mt-2 text-lg font-semibold text-gray-900">{formatCurrency(summary.totalAmount)}</p>
+      <p className="text-xs text-gray-500">{summary.count} expenses</p>
+    </div>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/features/expenses/ExpenseList.tsx>>>
+import type { Page } from '@/types/api';
+import type { Expense } from '@/types/expense';
+import { ExpenseItem } from './ExpenseItem';
+import { ExpenseCard } from './ExpenseCard';
+import { Skeleton } from '@/components/shared/Skeleton';
+import { Pagination } from '@/components/shared/Pagination';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+
+interface ExpenseListProps {
+  data: Page<Expense> | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  onEdit: (expense: Expense) => void;
+  onDelete: (expense: Expense) => void;
+  onPageChange: (page: number) => void;
+  currentPage: number;
+}
+
+export function ExpenseList({
+  data,
+  isLoading,
+  isError,
+  onRetry,
+  onEdit,
+  onDelete,
+  onPageChange,
+  currentPage,
+}: ExpenseListProps) {
+  const isMobile = useMediaQuery('(max-width: 767px)');
+
+  if (isLoading) {
+    return (
+      <div className="mt-6">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Skeleton key={i} className="mb-3 h-16 w-full rounded-lg" />
+        ))}
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="mt-6 flex flex-col items-center justify-center rounded-lg border border-red-200 bg-red-50 p-8">
+        <span className="text-3xl" role="img" aria-label="Warning">
+          ⚠️
+        </span>
+        <h3 className="mt-4 text-lg font-semibold text-gray-900">Something went wrong</h3>
+        <p className="mt-2 text-sm text-gray-500">
+          We couldn&apos;t load your expenses. Please check your connection and try again.
+        </p>
+        <button
+          onClick={onRetry}
+          className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (!data || data.content.length === 0) {
+    return (
+      <div className="mt-6 flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-300 p-12">
+        <h3 className="mt-6 text-lg font-semibold text-gray-900">No expenses yet</h3>
+        <p className="mt-2 text-center text-sm text-gray-500">
+          Start tracking your spending by adding your first expense.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-6">
+      {isMobile ? (
+        <div className="space-y-3">
+          {data.content.map((expense) => (
+            <ExpenseCard key={expense.id} expense={expense} onEdit={onEdit} onDelete={onDelete} />
+          ))}
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Title
+                </th>
+                <th scope="col" className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Amount
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Category
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Date
+                </th>
+                <th scope="col" className="px-6 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200 bg-white">
+              {data.content.map((expense, index) => (
+                <ExpenseItem key={expense.id} expense={expense} isEvenRow={index % 2 === 1} onEdit={onEdit} onDelete={onDelete} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {data.totalPages > 1 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={data.totalPages}
+          totalElements={data.totalElements}
+          onPageChange={onPageChange}
+        />
+      )}
+    </div>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/features/expenses/ExpenseItem.tsx>>>
+import { Pencil, Trash2, MessageCircle } from 'lucide-react';
+import { Badge } from '@/components/shared/Badge';
+import { formatCurrency, formatDate } from '@/utils/formatters';
+import { CATEGORY_CONFIG } from '@/utils/constants';
+import type { Expense } from '@/types/expense';
+
+interface ExpenseItemProps {
+  expense: Expense;
+  isEvenRow: boolean;
+  onEdit: (expense: Expense) => void;
+  onDelete: (expense: Expense) => void;
+}
+
+export function ExpenseItem({ expense, isEvenRow, onEdit, onDelete }: ExpenseItemProps) {
+  const categoryConfig = CATEGORY_CONFIG[expense.category];
+
+  return (
+    <tr className={isEvenRow ? 'bg-gray-50/50' : 'bg-white'}>
+      <td className="whitespace-nowrap px-6 py-4">
+        <div className="flex items-center gap-2">
+          <span className="max-w-[250px] truncate text-sm font-medium text-gray-900" title={expense.title}>
+            {expense.title}
+          </span>
+          {expense.note && (
+            <MessageCircle className="h-4 w-4 flex-shrink-0 text-gray-400" aria-label={`Note: ${expense.note}`} />
+          )}
+        </div>
+      </td>
+      <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-semibold text-gray-900">
+        {formatCurrency(expense.amount)}
+      </td>
+      <td className="whitespace-nowrap px-6 py-4">
+        <Badge
+          label={categoryConfig.label}
+          bgColor={categoryConfig.bgColor}
+          textColor={categoryConfig.textColor}
+          icon={categoryConfig.icon}
+        />
+      </td>
+      <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500">{formatDate(expense.date)}</td>
+      <td className="whitespace-nowrap px-6 py-4 text-center">
+        <div className="flex items-center justify-center gap-2">
+          <button
+            onClick={() => onEdit(expense)}
+            className="rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            aria-label={`Edit expense: ${expense.title}`}
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => onDelete(expense)}
+            className="rounded-md p-2 text-gray-400 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+            aria-label={`Delete expense: ${expense.title}`}
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/features/expenses/ExpenseCard.tsx>>>
+import { Pencil, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/shared/Badge';
+import { formatCurrency, formatDate } from '@/utils/formatters';
+import { CATEGORY_CONFIG } from '@/utils/constants';
+import type { Expense } from '@/types/expense';
+
+interface ExpenseCardProps {
+  expense: Expense;
+  onEdit: (expense: Expense) => void;
+  onDelete: (expense: Expense) => void;
+}
+
+export function ExpenseCard({ expense, onEdit, onDelete }: ExpenseCardProps) {
+  const categoryConfig = CATEGORY_CONFIG[expense.category];
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+      <div className="flex items-start justify-between">
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-sm font-medium text-gray-900">{expense.title}</h3>
+          <p className="mt-1 text-lg font-semibold text-gray-900">{formatCurrency(expense.amount)}</p>
+        </div>
+        <div className="ml-2 flex gap-1">
+          <button
+            onClick={() => onEdit(expense)}
+            className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-blue-600"
+            aria-label={`Edit: ${expense.title}`}
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => onDelete(expense)}
+            className="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"
+            aria-label={`Delete: ${expense.title}`}
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <Badge
+          label={categoryConfig.label}
+          bgColor={categoryConfig.bgColor}
+          textColor={categoryConfig.textColor}
+          icon={categoryConfig.icon}
+        />
+        <span className="text-xs text-gray-500">{formatDate(expense.date)}</span>
+      </div>
+      {expense.note && <p className="mt-2 truncate text-xs text-gray-500">{expense.note}</p>}
+    </div>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/features/expenses/ExpenseForm.tsx>>>
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Button } from '@/components/shared/Button';
+import { toast } from '@/components/shared/Toast';
+import { useCreateExpense } from '@/hooks/useCreateExpense';
+import { useUpdateExpense } from '@/hooks/useUpdateExpense';
+import { EXPENSE_CATEGORIES, CATEGORY_CONFIG } from '@/utils/constants';
+import type { Expense } from '@/types/expense';
+
+const expenseSchema = z.object({
+  title: z.string().min(1, 'Title is required').max(100, 'Title must be at most 100 characters'),
+  amount: z.coerce
+    .number({ invalid_type_error: 'Amount must be a number' })
+    .positive('Amount must be greater than 0')
+    .multipleOf(0.01, 'Amount can have at most 2 decimal places'),
+  category: z.enum(['FOOD', 'TRAVEL', 'BILLS', 'SHOPPING', 'OTHER'], {
+    errorMap: () => ({ message: 'Please select a category' }),
+  }),
+  date: z.string().min(1, 'Date is required'),
+  note: z.string().max(500, 'Note must be at most 500 characters').optional().or(z.literal('')),
+});
+
+type FormValues = z.infer<typeof expenseSchema>;
+
+interface ExpenseFormProps {
+  mode: 'create' | 'edit';
+  expense: Expense | null;
+  onClose: () => void;
+}
+
+export function ExpenseForm({ mode, expense, onClose }: ExpenseFormProps) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({
+    resolver: zodResolver(expenseSchema),
+    defaultValues: {
+      title: expense?.title ?? '',
+      amount: expense?.amount ?? ('' as unknown as number),
+      category: expense?.category ?? undefined,
+      date: expense?.date ?? new Date().toISOString().split('T')[0],
+      note: expense?.note ?? '',
+    },
+  });
+
+  const createMutation = useCreateExpense({
+    onSuccess: () => {
+      toast('success', 'Expense created successfully');
+      onClose();
+    },
+    onError: () => {
+      toast('error', 'Failed to create expense');
+    },
+  });
+
+  const updateMutation = useUpdateExpense({
+    onSuccess: () => {
+      toast('success', 'Expense updated successfully');
+      onClose();
+    },
+    onError: () => {
+      toast('error', 'Failed to update expense');
+    },
+  });
+
+  const onSubmit = (data: FormValues) => {
+    const payload = {
+      title: data.title,
+      amount: data.amount,
+      category: data.category,
+      date: data.date,
+      note: data.note || undefined,
+    };
+
+    if (mode === 'create') {
+      createMutation.mutate(payload);
+    } else if (expense) {
+      updateMutation.mutate({ id: expense.id, data: payload });
+    }
+  };
+
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <div>
+        <label htmlFor="title" className="block text-sm font-medium text-gray-700">
+          Title
+        </label>
+        <input
+          id="title"
+          type="text"
+          {...register('title')}
+          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          placeholder="e.g. Weekly Groceries"
+          disabled={isSubmitting}
+        />
+        {errors.title && <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>}
+      </div>
+
+      <div>
+        <label htmlFor="amount" className="block text-sm font-medium text-gray-700">
+          Amount ($)
+        </label>
+        <input
+          id="amount"
+          type="number"
+          step="0.01"
+          min="0.01"
+          {...register('amount')}
+          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          placeholder="0.00"
+          disabled={isSubmitting}
+        />
+        {errors.amount && <p className="mt-1 text-xs text-red-600">{errors.amount.message}</p>}
+      </div>
+
+      <div>
+        <label htmlFor="category" className="block text-sm font-medium text-gray-700">
+          Category
+        </label>
+        <select
+          id="category"
+          {...register('category')}
+          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          disabled={isSubmitting}
+        >
+          <option value="">Select a category</option>
+          {EXPENSE_CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>
+              {CATEGORY_CONFIG[cat].label}
+            </option>
+          ))}
+        </select>
+        {errors.category && <p className="mt-1 text-xs text-red-600">{errors.category.message}</p>}
+      </div>
+
+      <div>
+        <label htmlFor="date" className="block text-sm font-medium text-gray-700">
+          Date
+        </label>
+        <input
+          id="date"
+          type="date"
+          max={new Date().toISOString().split('T')[0]}
+          {...register('date')}
+          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          disabled={isSubmitting}
+        />
+        {errors.date && <p className="mt-1 text-xs text-red-600">{errors.date.message}</p>}
+      </div>
+
+      <div>
+        <label htmlFor="note" className="block text-sm font-medium text-gray-700">
+          Note (optional)
+        </label>
+        <textarea
+          id="note"
+          rows={3}
+          {...register('note')}
+          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          placeholder="Add a note..."
+          disabled={isSubmitting}
+        />
+        {errors.note && <p className="mt-1 text-xs text-red-600">{errors.note.message}</p>}
+      </div>
+
+      <div className="flex justify-end gap-3 pt-2">
+        <Button variant="secondary" type="button" onClick={onClose} disabled={isPending}>
+          Cancel
+        </Button>
+        <Button variant="primary" type="submit" isLoading={isPending}>
+          {mode === 'create' ? 'Add Expense' : 'Save Changes'}
+        </Button>
+      </div>
+    </form>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/features/expenses/ExpenseFilters.tsx>>>
+import { useFilterStore } from '@/store/filterStore';
+import { EXPENSE_CATEGORIES, CATEGORY_CONFIG } from '@/utils/constants';
+import { X } from 'lucide-react';
+import { Button } from '@/components/shared/Button';
+import type { ExpenseCategory } from '@/types/expense';
+
+export function ExpenseFilters() {
+  const { startDate, endDate, categories, setDateRange, setCategories, clearAll, hasActiveFilters } =
+    useFilterStore();
+
+  const handleStartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDateRange(e.target.value || null, endDate);
+  };
+
+  const handleEndDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDateRange(startDate, e.target.value || null);
+  };
+
+  const handleCategoryToggle = (cat: ExpenseCategory) => {
+    const current = categories ?? [];
+    const isSelected = current.includes(cat);
+    if (isSelected) {
+      setCategories(current.filter((c) => c !== cat));
+    } else {
+      setCategories([...current, cat]);
+    }
+  };
+
+  return (
+    <div className="mb-6 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex items-center gap-2">
+          <label htmlFor="startDate" className="text-sm font-medium text-gray-700">
+            From
+          </label>
+          <input
+            id="startDate"
+            type="date"
+            value={startDate ?? ''}
+            onChange={handleStartDateChange}
+            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <label htmlFor="endDate" className="text-sm font-medium text-gray-700">
+            To
+          </label>
+          <input
+            id="endDate"
+            type="date"
+            value={endDate ?? ''}
+            onChange={handleEndDateChange}
+            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {EXPENSE_CATEGORIES.map((cat) => {
+            const config = CATEGORY_CONFIG[cat];
+            const isActive = categories?.includes(cat) ?? false;
+            return (
+              <button
+                key={cat}
+                onClick={() => handleCategoryToggle(cat)}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  isActive
+                    ? `${config.bgColor} ${config.textColor} ring-2 ring-blue-400`
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {config.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {hasActiveFilters() && (
+          <Button variant="ghost" size="sm" onClick={clearAll} icon={<X className="h-3 w-3" />}>
+            Clear
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/components/features/expenses/DeleteExpenseDialog.tsx>>>
+import { Button } from '@/components/shared/Button';
+import { Modal } from '@/components/shared/Modal';
+import { toast } from '@/components/shared/Toast';
+import { useDeleteExpense } from '@/hooks/useDeleteExpense';
+import { formatCurrency } from '@/utils/formatters';
+import type { Expense } from '@/types/expense';
+
+interface DeleteExpenseDialogProps {
+  open: boolean;
+  expense: Expense | null;
+  onClose: () => void;
+}
+
+export function DeleteExpenseDialog({ open, expense, onClose }: DeleteExpenseDialogProps) {
+  const deleteMutation = useDeleteExpense({
+    onSuccess: () => {
+      toast('success', 'Expense deleted successfully');
+      onClose();
+    },
+    onError: () => {
+      toast('error', 'Failed to delete expense');
+    },
+  });
+
+  const handleDelete = () => {
+    if (expense) {
+      deleteMutation.mutate(expense.id);
+    }
+  };
+
+  if (!expense) return null;
+
+  return (
+    <Modal open={open} onClose={onClose} title="Delete Expense">
+      <div>
+        <p className="text-sm text-gray-500">
+          Are you sure you want to delete{' '}
+          <span className="font-semibold text-gray-900">&quot;{expense.title}&quot;</span> (
+          {formatCurrency(expense.amount)})? This action cannot be undone.
+        </p>
+
+        <div className="mt-6 flex justify-end gap-3">
+          <Button variant="secondary" onClick={onClose} disabled={deleteMutation.isPending}>
+            Cancel
+          </Button>
+          <Button variant="danger" onClick={handleDelete} isLoading={deleteMutation.isPending}>
+            Delete
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/src/test/setup.ts>>>
+import '@testing-library/jest-dom';
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/Dockerfile>>>
+# ============================================================
+# Stage 1: Build — Install dependencies and compile React app
+# ============================================================
+FROM node:22-alpine AS build
+
+WORKDIR /app
+
+# Copy dependency descriptors for layer caching
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+
+# Copy source and build
+COPY . .
+ARG VITE_API_BASE_URL=http://localhost:8080
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+RUN npm run build
+
+# ============================================================
+# Stage 2: Runtime — Serve static files with Nginx
+# ============================================================
+FROM nginx:1.25-alpine AS runtime
+
+# Copy built static files
+COPY --from=build /app/dist /usr/share/nginx/html
+
+# Copy custom nginx configuration
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:80/ || exit 1
+
+CMD ["nginx", "-g", "daemon off;"]
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/nginx.conf>>>
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Gzip compression
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml;
+    gzip_min_length 256;
+
+    # Cache static assets aggressively (Vite hashes filenames)
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # SPA fallback: serve index.html for all client-side routes
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Reverse proxy API requests to backend
+    location /api/ {
+        proxy_pass http://backend:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Reverse proxy actuator health endpoint
+    location /actuator/health {
+        proxy_pass http://backend:8080;
+        proxy_set_header Host $host;
+    }
+}
+<<<END_FILE>>>
+
+<<<FILE: expense-tracker-frontend/.env.example>>>
+# Frontend Environment Variables
+# Copy to .env and update values as needed
+
+# API Base URL — set to backend server URL
+# In development with Vite proxy, leave as /api
+# In production, set to the full backend URL
+VITE_API_BASE_URL=/api
+<<<END_FILE>>>
+
+<<<FILE: .env.example>>>
+# =============================================
+# Expense Tracker — Environment Configuration
+# =============================================
+# Copy this file to .env and fill in real values.
+# NEVER commit .env to version control.
+
+# ----- Spring Boot Configuration -----
+# Active Spring profile: dev (H2) or prod (MySQL)
+SPRING_PROFILES_ACTIVE=prod
+
+# Server port (default: 8080)
+SERVER_PORT=8080
+
+# ----- Database Configuration -----
+# MySQL JDBC URL (used by Spring Boot in prod profile)
+DATABASE_URL=jdbc:mysql://mysql:3306/expense_tracker?useSSL=false&allowPublicKeyRetrieval=true
+
+# MySQL application user credentials
+DATABASE_USERNAME=expense_user
+DATABASE_PASSWORD=CHANGE_ME_secure_password_32chars
+
+# ----- MySQL Container Initialization -----
+# Used by the mysql Docker service to create the database and user on first run
+MYSQL_ROOT_PASSWORD=CHANGE_ME_root_password_32chars
+MYSQL_DATABASE=expense_tracker
+MYSQL_USER=expense_user
+MYSQL_PASSWORD=CHANGE_ME_secure_password_32chars
+
+# ----- CORS Configuration -----
+# Comma-separated list of allowed frontend origins
+CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:80
+
+# ----- Logging -----
+LOGGING_LEVEL_ROOT=INFO
+LOGGING_LEVEL_EXPENSETRACKER=DEBUG
+
+# ----- Frontend (build-time only) -----
+# API base URL injected into frontend build via Vite
+VITE_API_BASE_URL=http://localhost:8080
+<<<END_FILE>>>
+
+<<<FILE: .gitignore>>>
+# =============================================
+# Expense Tracker — .gitignore
+# =============================================
+
+# ----- Environment Files (SENSITIVE) -----
+.env
+.env.local
+.env.production
+.env.*.local
+
+# ----- Java / Maven -----
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+hs_err_pid*
+
+# ----- Node.js -----
+node_modules/
+dist/
+.cache/
+*.tsbuildinfo
+
+# ----- IDE -----
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.project
+.classpath
+.settings/
+*.swp
+*.swo
+*~
+
+# ----- OS Files -----
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ----- Docker -----
+# Do not ignore Dockerfiles or docker-compose
+# Only ignore generated volumes and data
+
+# ----- Test Output -----
+coverage/
+test-results/
+*.lcov
+
+# ----- Build Artifacts -----
+*.log
+logs/
+__pycache__/
+*.pyc
+<<<END_FILE>>>
+
+<<<FILE: docker-compose.yml>>>
+version: "3.9"
+
+services:
+  # ─────────────────────────────────────────────
+  # Backend — Spring Boot REST API
+  # ─────────────────────────────────────────────
+  backend:
+    build:
+      context: ./expense-tracker-backend
+      dockerfile: Dockerfile
+    container_name: expense-tracker-backend
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-prod}
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_USERNAME=${DATABASE_USERNAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:80}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    networks:
+      - expense-net
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────────
+  # Frontend — React SPA served by Nginx
+  # ─────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./expense-tracker-frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_BASE_URL=${VITE_API_BASE_URL:-http://localhost:8080}
+    container_name: expense-tracker-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - expense-net
+    restart: unless-stopped
+
+  # ─────────────────────────────────────────────
+  # Database — MySQL 8.0
+  # ─────────────────────────────────────────────
+  mysql:
+    image: mysql:8.0.36
+    container_name: expense-tracker-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-expense_tracker}
+      - MYSQL_USER=${MYSQL_USER:-expense_user}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - expense-net
+    restart: unless-stopped
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+
+volumes:
+  mysql-data:
+    driver: local
+    name: expense-tracker-mysql-data
+
+networks:
+  expense-net:
+    driver: bridge
+    name: expense-tracker-network
+<<<END_FILE>>>
+
+<<<FILE: .dockerignore>>>
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.iml
+
+# Build output
+target/
+dist/
+node_modules/
+
+# Environment files (sensitive)
+.env
+.env.local
+.env.production
+
+# Documentation
+*.md
+docs/
+LICENSE
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Test results
+test-results/
+coverage/
+<<<END_FILE>>>
+
+<<<FILE: .github/workflows/ci.yml>>>
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+    tags: ["v*.*.*"]
+  pull_request:
+    branches: [main]
+
+env:
+  JAVA_VERSION: "17"
+  NODE_VERSION: "22"
+  REGISTRY: ghcr.io
+  BACKEND_IMAGE: ghcr.io/${{ github.repository }}/backend
+  FRONTEND_IMAGE: ghcr.io/${{ github.repository }}/frontend
+
+jobs:
+  # ──────────────────────────────────────
+  # Job 1: Build & Lint Backend
+  # ──────────────────────────────────────
+  build-backend:
+    name: Build & Lint Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./expense-tracker-backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+
+      - name: Check code formatting (Spotless)
+        run: mvn spotless:check -B
+
+      - name: Compile and package (skip tests)
+        run: mvn clean package -DskipTests -B
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: expense-tracker-backend/target/expense-tracker-backend-1.0.0.jar
+          retention-days: 1
+
+  # ──────────────────────────────────────
+  # Job 2: Build & Lint Frontend
+  # ──────────────────────────────────────
+  build-frontend:
+    name: Build & Lint Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./expense-tracker-frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: expense-tracker-frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Type check (TypeScript)
+        run: npm run typecheck
+
+      - name: Build production bundle
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: https://api.expensetracker.example.com
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: expense-tracker-frontend/dist
+          retention-days: 1
+
+  # ──────────────────────────────────────
+  # Job 3: Backend Tests
+  # ──────────────────────────────────────
+  test-backend:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    needs: build-backend
+    defaults:
+      run:
+        working-directory: ./expense-tracker-backend
+
+    services:
+      mysql:
+        image: mysql:8.0.36
+        env:
+          MYSQL_ROOT_PASSWORD: test_root_password
+          MYSQL_DATABASE: expense_tracker_test
+          MYSQL_USER: test_user
+          MYSQL_PASSWORD: test_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -u root -ptest_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+          --health-start-period=30s
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+
+      - name: Run unit and integration tests
+        run: mvn test -B
+        env:
+          SPRING_PROFILES_ACTIVE: dev
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: expense-tracker-backend/target/surefire-reports/
+          retention-days: 7
+
+  # ──────────────────────────────────────
+  # Job 4: Frontend Tests
+  # ──────────────────────────────────────
+  test-frontend:
+    name: Frontend Tests
+    runs-on: ubuntu-latest
+    needs: build-frontend
+    defaults:
+      run:
+        working-directory: ./expense-tracker-frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: expense-tracker-frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm run test:run
+
+  # ──────────────────────────────────────
+  # Job 5: Docker Build (on main branch)
+  # ──────────────────────────────────────
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: [test-backend, test-frontend]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./expense-tracker-backend
+          push: true
+          tags: |
+            ${{ env.BACKEND_IMAGE }}:${{ github.sha }}
+            ${{ env.BACKEND_IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./expense-tracker-frontend
+          push: true
+          tags: |
+            ${{ env.FRONTEND_IMAGE }}:${{ github.sha }}
+            ${{ env.FRONTEND_IMAGE }}:latest
+          build-args: |
+            VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL || 'https://api.expensetracker.example.com' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+<<<END_FILE>>>
+
+<<<FILE: scripts/migrate.sh>>>
+#!/usr/bin/env bash
+# =============================================
+# Database Migration Script
+# Runs Flyway migrations against a MySQL database
+# =============================================
+set -euo pipefail
+
+# Load environment variables from .env if available
+if [ -f .env ]; then
+  set -a
+  source .env
+  set +a
+fi
+
+# Default values
+DB_URL="${DATABASE_URL:-jdbc:mysql://localhost:3306/expense_tracker?useSSL=false&allowPublicKeyRetrieval=true}"
+DB_USER="${DATABASE_USERNAME:-expense_user}"
+DB_PASS="${DATABASE_PASSWORD:-}"
+MIGRATION_DIR="expense-tracker-backend/src/main/resources/db/migration"
+
+echo "============================================="
+echo "  Expense Tracker — Database Migration"
+echo "============================================="
+echo "Database URL: ${DB_URL}"
+echo "Database User: ${DB_USER}"
+echo "Migration Dir: ${MIGRATION_DIR}"
+echo ""
+
+# Check if migration directory exists
+if [ ! -d "${MIGRATION_DIR}" ]; then
+  echo "ERROR: Migration directory not found: ${MIGRATION_DIR}"
+  exit 1
+fi
+
+# Check if Maven is available (for Flyway via Spring Boot)
+if command -v mvn &> /dev/null; then
+  echo "Running Flyway migrations via Maven..."
+  cd expense-tracker-backend
+  mvn flyway:migrate \
+    -Dflyway.url="${DB_URL}" \
+    -Dflyway.user="${DB_USER}" \
+    -Dflyway.password="${DB_PASS}" \
+    -Dflyway.locations="filesystem:src/main/resources/db/migration" \
+    -B
+  echo ""
+  echo "Migration complete!"
+  exit 0
+fi
+
+# Fallback: run SQL files directly with mysql client
+if command -v mysql &> /dev/null; then
+  echo "Maven not found. Running migrations directly with mysql client..."
+
+  # Extract host, port, database from JDBC URL
+  DB_HOST=$(echo "${DB_URL}" | sed -n 's|.*://\([^:/]*\).*|\1|p')
+  DB_PORT=$(echo "${DB_URL}" | sed -n 's|.*:\([0-9]*\)/.*|\1|p')
+  DB_NAME=$(echo "${DB_URL}" | sed -n 's|.*/\([^?]*\).*|\1|p')
+
+  DB_HOST="${DB_HOST:-localhost}"
+  DB_PORT="${DB_PORT:-3306}"
+  DB_NAME="${DB_NAME:-expense_tracker}"
+
+  echo "Host: ${DB_HOST}, Port: ${DB_PORT}, Database: ${DB_NAME}"
+
+  for migration_file in $(ls "${MIGRATION_DIR}"/*.sql | sort); do
+    echo "Applying: $(basename "${migration_file}")"
+    mysql -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -p"${DB_PASS}" "${DB_NAME}" < "${migration_file}"
+  done
+
+  echo ""
+  echo "Migration complete!"
+  exit 0
+fi
+
+echo "ERROR: Neither Maven nor mysql client found."
+echo "Install Maven (mvn) or MySQL client (mysql) to run migrations."
+exit 1
+<<<END_FILE>>>
+
+<<<FILE: scripts/dev-setup.sh>>>
+#!/usr/bin/env bash
+# =============================================
+# Development Setup Script
+# Sets up the local development environment
+# =============================================
+set -euo pipefail
+
+echo "============================================="
+echo "  Expense Tracker — Dev Environment Setup"
+echo "============================================="
+echo ""
+
+# 1. Check prerequisites
+echo "Checking prerequisites..."
+
+check_command() {
+  if ! command -v "$1" &> /dev/null; then
+    echo "  ✗ $1 not found. Please install $1."
+    return 1
+  else
+    echo "  ✓ $1 found: $($1 --version 2>&1 | head -1)"
+    return 0
+  fi
+}
+
+MISSING=0
+check_command java || MISSING=1
+check_command mvn || MISSING=1
+check_command node || MISSING=1
+check_command npm || MISSING=1
+
+if [ "$MISSING" -eq 1 ]; then
+  echo ""
+  echo "Please install missing prerequisites and try again."
+  exit 1
+fi
+
+echo ""
+
+# 2. Copy .env if it doesn't exist
+if [ ! -f .env ]; then
+  echo "Creating .env from .env.example..."
+  cp .env.example .env
+  echo "  ✓ .env created. Update with your local settings."
+else
+  echo "  ✓ .env already exists."
+fi
+echo ""
+
+# 3. Backend setup
+echo "Setting up backend..."
+cd expense-tracker-backend
+mvn clean compile -B -q
+echo "  ✓ Backend compiled successfully."
+cd ..
+echo ""
+
+# 4. Frontend setup
+echo "Setting up frontend..."
+cd expense-tracker-frontend
+npm ci
+echo "  ✓ Frontend dependencies installed."
+cd ..
+echo ""
+
+echo "============================================="
+echo "  Setup Complete!"
+echo "============================================="
+echo ""
+echo "Start the backend (dev profile with H2):"
+echo "  cd expense-tracker-backend"
+echo "  mvn spring-boot:run -Dspring-boot.run.profiles=dev"
+echo ""
+echo "Start the frontend:"
+echo "  cd expense-tracker-frontend"
+echo "  npm run dev"
+echo ""
+echo "Or use Docker Compose for the full stack:"
+echo "  docker compose up"
+echo ""
+<<<END_FILE>>>
+
+<<<FILE: README.md>>>
+# Expense Tracker
+
+A full-stack expense tracking application built with **Spring Boot** (Java 17) and **React 19** (TypeScript). Track personal expenses, view category-wise summaries, and filter by date range or category.
+
+## Prerequisites
+
+| Tool | Version | Purpose |
+|------|---------|---------|
+| **Java JDK** | 17 LTS | Backend runtime |
+| **Apache Maven** | 3.9.6+ | Backend build tool |
+| **Node.js** | 22.x LTS | Frontend build tooling |
+| **npm** | 10.x | Frontend package manager |
+| **Docker** | 24.x+ | Containerized deployment (optional) |
+| **Docker Compose** | 2.x+ | Multi-service orchestration (optional) |
+| **MySQL** | 8.0.36 | Production database (optional for dev) |
+
+## Setup
+
+### Option A: Local Development (Recommended for development)
+
+```bash
+# 1. Clone the repository
+git clone <repository-url>
+cd expense-tracker
+
+# 2. Copy the environment file
+cp .env.example .env
+
+# 3. Run the setup script (checks prerequisites, installs deps)
+chmod +x scripts/dev-setup.sh
+./scripts/dev-setup.sh
+
+# 4. Start the backend (uses H2 in-memory database)
+cd expense-tracker-backend
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
+
+# 5. In a new terminal, start the frontend
+cd expense-tracker-frontend
+npm run dev
+```
+
+- **Backend**: http://localhost:8080 (REST API)
+- **Frontend**: http://localhost:3000 (Vite dev server, proxies `/api` to backend)
+- **H2 Console**: http://localhost:8080/h2-console (JDBC URL: `jdbc:h2:mem:testdb`)
+
+### Option B: Docker Compose (Full stack with MySQL)
+
+```bash
+# 1. Clone the repository
+git clone <repository-url>
+cd expense-tracker
+
+# 2. Copy and configure environment
+cp .env.example .env
+# Edit .env: set MYSQL_ROOT_PASSWORD, DATABASE_PASSWORD, MYSQL_PASSWORD
+
+# 3. Build and start all services
+docker compose up --build
+
+# 4. Verify services are running
+docker compose ps
+```
+
+- **Frontend**: http://localhost:80
+- **Backend API**: http://localhost:8080
+- **MySQL**: localhost:3306
+
+## Running Tests
+
+### Backend Tests
+
+```bash
+cd expense-tracker-backend
+
+# Run all tests
+mvn test
+
+# Run a specific test class
+mvn test -Dtest=ExpenseControllerTest
+
+# Run tests with verbose output
+mvn test -B
+```
+
+### Frontend Tests
+
+```bash
+cd expense-tracker-frontend
+
+# Run tests in watch mode
+npm test
+
+# Run tests once (CI mode)
+npm run test:run
+
+# Run with coverage
+npm run test:coverage
+
+# Type check
+npm run typecheck
+
+# Lint
+npm run lint
+```
+
+## Project Structure
+
+```
+expense-tracker/
+├── expense-tracker-backend/       # Spring Boot REST API
+│   ├── pom.xml                    # Maven dependencies
+│   ├── Dockerfile                 # Multi-stage Docker build
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/expensetracker/
+│       │   │   ├── ExpenseTrackerApplication.java   # App entry point
+│       │   │   ├── config/                          # CORS configuration
+│       │   │   ├── controller/                      # REST controllers
+│       │   │   │   ├── ExpenseController.java       # CRUD + filter + summary
+│       │   │   │   └── HealthController.java        # GET /health
+│       │   │   ├── dto/                             # Request/Response DTOs
+│       │   │   ├── entity/                          # JPA entities
+│       │   │   ├── enums/                           # ExpenseCategory enum
+│       │   │   ├── exception/                       # Global error handling
+│       │   │   ├── repository/                      # Spring Data JPA repos
+│       │   │   └── service/                         # Business logic
+│       │   └── resources/
+│       │       ├── application.yml                  # Base config
+│       │       ├── application-dev.yml              # Dev profile (H2)
+│       │       ├── application-prod.yml             # Prod profile (MySQL)
+│       │       └── db/migration/                    # Flyway SQL migrations
+│       └── test/                                    # JUnit 5 + Mockito tests
+│
+├── expense-tracker-frontend/      # React 19 SPA
+│   ├── package.json               # npm dependencies
+│   ├── Dockerfile                 # Multi-stage Docker build
+│   ├── nginx.conf                 # Nginx config for production
+│   ├── vite.config.ts             # Vite build configuration
+│   ├── tsconfig.json              # TypeScript strict mode
+│   ├── tailwind.config.ts         # Tailwind CSS theming
+│   └── src/
+│       ├── main.tsx               # Entry (QueryClient, Router)
+│       ├── App.tsx                # Route definitions
+│       ├── pages/                 # DashboardPage, NotFoundPage
+│       ├── components/
+│       │   ├── shared/            # Button, Modal, Toast, etc.
+│       │   ├── layout/            # Header
+│       │   └── features/
+│       │       ├── expenses/      # ExpenseList, Form, Filters
+│       │       └── summary/       # SummaryStrip, CategoryCard
+│       ├── api/                   # Axios client + API functions
+│       ├── hooks/                 # TanStack Query hooks
+│       ├── store/                 # Zustand stores (filter, UI)
+│       ├── types/                 # TypeScript interfaces
+│       └── utils/                 # Formatters, constants, cn()
+│
+├── docker-compose.yml             # Backend + Frontend + MySQL
+├── .env.example                   # Environment template
+├── .gitignore
+├── .dockerignore
+├── .github/workflows/ci.yml      # GitHub Actions CI/CD
+├── scripts/
+│   ├── migrate.sh                 # Database migration runner
+│   └── dev-setup.sh               # Local dev setup helper
+└── README.md
+```
+
+## API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/expenses?page=0&size=20` | List expenses (paginated) |
+| POST | `/api/expenses` | Create expense |
+| PUT | `/api/expenses/{id}` | Update expense |
+| DELETE | `/api/expenses/{id}` | Delete expense |
+| GET | `/api/expenses/summary` | Category-wise totals |
+| GET | `/api/expenses/filter?startDate=...&endDate=...&categories=FOOD,TRAVEL` | Filtered expenses |
+| GET | `/health` | Health check |
+| GET | `/actuator/health` | Actuator health |
+
+## Tech Stack
+
+| Layer | Technology | Version |
+|-------|-----------|---------|
+| Backend | Spring Boot | 3.2.4 |
+| Runtime | Java | 17 LTS |
+| Database (Prod) | MySQL | 8.0.36 |
+| Database (Dev) | H2 | 2.2.224 |
+| Migrations | Flyway | 10.10.0 |
+| Frontend | React | 19.0.0 |
+| Language | TypeScript | 5.4.5 |
+| Build | Vite | 6.0.0 |
+| State (Server) | TanStack Query | 5.28.9 |
+| State (Client) | Zustand | 4.5.2 |
+| Styling | Tailwind CSS | 4.0.0 |
+| HTTP Client | Axios | 1.6.8 |
+| Testing (BE) | JUnit 5 + Mockito | 5.10.2 / 5.11.0 |
+| Testing (FE) | Vitest + React Testing Library | 1.4.0 / 14.2.2 |
+
+## Notes
+
+- **Binary files**: SVG illustrations for empty states (`empty-wallet.svg`, `empty-search.svg`, `error-page.svg`) are referenced in components but not included in this scaffold. Add your own SVG assets to `expense-tracker-frontend/public/assets/illustrations/`.
+- **No authentication**: The MVP has no login requirement. All endpoints are open. Phase 2 will add Spring Security + JWT.
+- **Dev profile uses H2**: No MySQL installation needed for local development. The `dev` profile uses an in-memory H2 database with `ddl-auto: create-drop`.
+<<<END_FILE>>>
